@@ -3,36 +3,55 @@
 אפליקציית ניהול למשחק הכדורגל השבועי: הרשמה, מעקב הגעה, חלוקת קבוצות,
 טיימר ותוצאות חיות במגרש, דירוג שחקנים וסטטיסטיקות היסטוריות.
 
-## Stack
-- Next.js 14 (App Router) + Tailwind, mobile-first, Hebrew RTL
-- Supabase: Auth, Postgres, Row Level Security, Realtime
+Hebrew, RTL, mobile-first — the guys use it on their phones at the pitch.
 
-## Local development
+## Stack
+
+- **Next.js 14** (App Router) + Tailwind
+- **Supabase** — Auth, Postgres, Row Level Security, Realtime
+- **Vercel** — deploys automatically on push to `main`
+
+## Running locally
+
 ```bash
 npm install
 npm run dev
 ```
-Environment variables live in `.env.local` (see `.env.example`):
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
-## Data model
-| table | purpose |
+Create `.env.local` from `.env.example`:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+```
+
+Both values are in the Supabase dashboard under Project Settings → API. They are also set
+in Vercel under Settings → Environment Variables — env files are deliberately not committed.
+
+> Do not run `npm run build` while `npm run dev` is running. The production build
+> overwrites `.next` and leaves the dev server serving 404s for every chunk.
+
+## What it does
+
+| area | behaviour |
 | --- | --- |
-| `players` | profile per auth user: position, skill rating, tier, admin/active flags |
-| `matches` | one weekly game night |
-| `registrations` | who signed up (`in`/`maybe`/`out`) and who actually showed up (`attended`) |
-| `teams` / `team_members` | the split for a given night |
-| `games` | individual matches inside the night, with clock state and score |
-| `goals` | scorer + assist; a trigger keeps `games.score_a/score_b` in sync |
-| `ratings` / `mvp_votes` | post-match peer rating and player-of-the-night vote |
+| **Registration** | in / out per player, automatic waitlist past the cap, guests without accounts, admin marks who actually turned up |
+| **Teams** | random shuffle, or balanced: goalkeepers spread first, then a snake draft by rating and a local search that narrows the gap between sides. Guests join as an average outfield player |
+| **Live** | shared match clock (state lives on the server, so every phone agrees), score, goal log with scorer and minute, buzz at full time. Any member can run it, not just the admin |
+| **Ratings** | anonymous 1–10 peer rating and a player-of-the-night vote |
+| **Stats** | top scorer, win %, attendance, rating, MVP; per-player history and form |
+| **Membership** | new signups wait for admin approval; an inactivity filter surfaces players who stopped turning up |
 
-Views: `player_stats` (headline per-player numbers), `player_game_results`
-(win/draw/loss per game), `match_team_standings`, `match_summary`.
+## Database
+
+See [`supabase/README.md`](supabase/README.md). The full migration history is in
+`supabase/migrations/` and the schema can be rebuilt from scratch.
 
 ## Roles
+
 - The first account to sign up becomes admin automatically.
-- Admins open match nights, split teams, set skill ratings and promote other admins.
-- Any member can run the pitch-side clock and log goals during a game.
-- Members can only register themselves; skill rating, tier and admin flags are
-  clamped by a database trigger so they cannot be self-edited.
+- Admins open match nights, split teams, set skill ratings, approve new members and promote
+  other admins.
+- Any approved member can run the pitch-side clock and log goals.
+- Members can only register themselves. Skill rating, tier, admin and approval flags are
+  clamped by a database trigger, so they cannot be self-edited.
