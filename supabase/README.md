@@ -23,7 +23,8 @@ supabase db push
 | `teams` / `team_members` | the split for one night; a squad slot holds a player **or** a guest |
 | `games` | individual matches inside the night, with clock state and score |
 | `goals` | scorer and assist, for members or guests |
-| `ratings` / `mvp_votes` | post-match peer rating and player-of-the-night vote |
+| `ratings` / `mvp_votes` | post-match rating (admins) and player-of-the-night vote (everyone) |
+| `league_settings` | one row: the recurring rule for when registration opens and closes |
 
 Views: `player_stats`, `player_game_results`, `match_team_standings`, `match_summary`.
 
@@ -42,5 +43,21 @@ Views: `player_stats`, `player_game_results`, `match_team_standings`, `match_sum
 - **Deleting teams deletes their games.** `games.team_a_id/team_b_id` cascade, so
   re-splitting teams mid-evening destroys the results recorded so far. The app warns
   before doing it.
+- **A registration slot belongs to whoever took it.** Nobody can be taken off the list by
+  someone else - not even an admin. `guard_registration_slot` rejects a status change made
+  by anyone but the registrant, and freezes `player_id`, `match_id`, `is_guest` and
+  `created_at`, so a slot cannot be moved onto another name. RLS allows a delete only of
+  your own row, or of a guest row by an admin. What an admin can still edit on someone
+  else's row is `attended`.
+- **Leaving gives the place up for good.** `registrations.joined_at` is the queue position
+  and the app orders by it. Marking yourself out and coming back sets it to `now()`, so the
+  player who moved up keeps the place and the returning one joins at the end.
+- **Registration runs on the clock.** `matches.registration_opens_at / registration_closes_at`
+  are absolute moments, computed in the browser from `league_settings` when the night is
+  opened and editable per night. Joining outside that window is refused by the trigger for
+  everyone, admins included; marking yourself *out* is always allowed, so a place can be
+  freed at any hour.
+- **Rating is an admin job.** Only an admin can write to `ratings`; `mvp_votes` stays open
+  to every approved member.
 - **Guests have no profile.** They exist only as a registration row, so they can be put on
   a team and can score, but they collect no stats and cannot be rated.

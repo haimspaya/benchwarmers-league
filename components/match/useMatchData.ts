@@ -17,7 +17,7 @@ export function useMatchData(matchId: string) {
         .from("registrations")
         .select("*, players(*)")
         .eq("match_id", matchId)
-        .order("created_at"),
+        .order("joined_at"),
       supabase
         .from("teams")
         .select(

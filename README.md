@@ -35,10 +35,10 @@ in Vercel under Settings → Environment Variables — env files are deliberatel
 
 | area | behaviour |
 | --- | --- |
-| **Registration** | in / out per player, automatic waitlist past the cap, guests without accounts, admin marks who actually turned up |
+| **Registration** | opens and closes automatically on a schedule the admin sets, in / out per player, automatic waitlist past the cap, guests without accounts, admin marks who actually turned up. A place can only be given up by the player who took it |
 | **Teams** | random shuffle, or balanced: goalkeepers spread first, then a snake draft by rating and a local search that narrows the gap between sides. Guests join as an average outfield player |
 | **Live** | shared match clock (state lives on the server, so every phone agrees), score, goal log with scorer and minute, buzz at full time. Any member can run it, not just the admin |
-| **Ratings** | anonymous 1–10 peer rating and a player-of-the-night vote |
+| **Ratings** | anonymous 1–10 rating by the admins, and a player-of-the-night vote open to everyone |
 | **Stats** | top scorer, win %, attendance, rating, MVP; per-player history and form |
 | **Membership** | new signups wait for admin approval; an inactivity filter surfaces players who stopped turning up |
 
@@ -53,5 +53,5 @@ See [`supabase/README.md`](supabase/README.md). The full migration history is in
 - Admins open match nights, split teams, set skill ratings, approve new members and promote
   other admins.
 - Any approved member can run the pitch-side clock and log goals.
-- Members can only register themselves. Skill rating, tier, admin and approval flags are
+- Members can only register themselves, and only they can take themselves off the list. Skill rating, tier, admin and approval flags are
   clamped by a database trigger, so they cannot be self-edited.

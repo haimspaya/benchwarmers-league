@@ -19,6 +19,8 @@ export default function RatingsTab({
 }) {
   const me = useMe();
   const { match, registrations } = data;
+  // the 1-10 rating feeds the balanced split, so it stays with the admins
+  const canRate = me.is_admin;
 
   const [myRatings, setMyRatings] = useState<Record<string, number>>({});
   const [averages, setAverages] = useState<Record<string, { avg: number; count: number }>>({});
@@ -105,15 +107,23 @@ export default function RatingsTab({
     <div className="space-y-4">
       <div className="card p-4">
         <p className="text-sm font-bold text-slate-300">דירוג ביצועים</p>
-        <p className="mt-1 text-xs text-slate-500">
-          דרגת {rated} מתוך {roster.length} שחקנים. הדירוגים אנונימיים ומשוקללים לממוצע.
-        </p>
-        <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
-          <div
-            className="h-full bg-pitch-500 transition-all"
-            style={{ width: `${(rated / roster.length) * 100}%` }}
-          />
-        </div>
+        {canRate ? (
+          <>
+            <p className="mt-1 text-xs text-slate-500">
+              דרגת {rated} מתוך {roster.length} שחקנים. הדירוגים אנונימיים ומשוקללים לממוצע.
+            </p>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full bg-pitch-500 transition-all"
+                style={{ width: `${(rated / roster.length) * 100}%` }}
+              />
+            </div>
+          </>
+        ) : (
+          <p className="mt-1 text-xs text-slate-500">
+            הדירוג שמור למנהלי הליגה. את שחקן המשחק בוחרים כולם.
+          </p>
+        )}
       </div>
 
       <section className="card overflow-hidden">
@@ -158,28 +168,31 @@ export default function RatingsTab({
                     </p>
                   )}
                 </div>
-                {mine ? (
-                  <span className="chip bg-pitch-500/20 text-pitch-400">{mine}</span>
-                ) : (
-                  <span className="chip border border-white/15 text-slate-500">לא דורג</span>
-                )}
+                {canRate &&
+                  (mine ? (
+                    <span className="chip bg-pitch-500/20 text-pitch-400">{mine}</span>
+                  ) : (
+                    <span className="chip border border-white/15 text-slate-500">לא דורג</span>
+                  ))}
               </div>
-              <div className="grid grid-cols-10 gap-1">
-                {SCALE.map((n) => (
-                  <button
-                    key={n}
-                    onClick={() => rate(p.id, n)}
-                    className={cn(
-                      "rounded-md py-1.5 text-xs font-bold tabular-nums transition active:scale-90",
-                      mine === n
-                        ? "bg-pitch-500 text-ink-950"
-                        : "bg-white/5 text-slate-400 hover:bg-white/10"
-                    )}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
+              {canRate && (
+                <div className="grid grid-cols-10 gap-1">
+                  {SCALE.map((n) => (
+                    <button
+                      key={n}
+                      onClick={() => rate(p.id, n)}
+                      className={cn(
+                        "rounded-md py-1.5 text-xs font-bold tabular-nums transition active:scale-90",
+                        mine === n
+                          ? "bg-pitch-500 text-ink-950"
+                          : "bg-white/5 text-slate-400 hover:bg-white/10"
+                      )}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              )}
             </li>
           );
         })}

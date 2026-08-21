@@ -2,7 +2,7 @@ export function cn(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
 }
 
-const HE_DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+export const HE_DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 
 export function formatMatchDate(iso: string) {
   const d = new Date(iso);
@@ -79,4 +79,85 @@ export function normalizeStats<T extends Record<string, unknown>>(rows: T[]): T[
     }
     return copy as T;
   });
+}
+
+/* ------------------------------------------------------------------ *
+ * Registration window
+ *
+ * The league rule is a weekday plus two clock times; a match night gets
+ * the two absolute moments that rule produces. All of it is computed in
+ * the browser's own timezone - the phones and the pitch are in the same
+ * one, and the database only ever compares the stored timestamps to now().
+ * ------------------------------------------------------------------ */
+
+export type RegistrationRule = {
+  reg_open_weekday: number;
+  reg_open_time: string;
+  reg_close_time: string;
+};
+
+/** Value for an `<input type="datetime-local">`, in local time. */
+export function toLocalInput(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(
+    d.getMinutes()
+  )}`;
+}
+
+function atTime(day: Date, hhmm: string) {
+  const [h, m] = hhmm.split(":").map(Number);
+  const d = new Date(day);
+  d.setHours(h ?? 0, m ?? 0, 0, 0);
+  return d;
+}
+
+/** Next occurrence of a weekday at a given time, never today. */
+export function nextWeekday(weekday: number, hhmm: string, from = new Date()) {
+  const d = atTime(from, hhmm);
+  const delta = (weekday - d.getDay() + 7) % 7 || 7;
+  d.setDate(d.getDate() + delta);
+  return d;
+}
+
+/** Last occurrence of a weekday at a given time, strictly before `before`. */
+export function previousWeekday(weekday: number, hhmm: string, before: Date) {
+  const d = atTime(before, hhmm);
+  const delta = (d.getDay() - weekday + 7) % 7;
+  d.setDate(d.getDate() - delta);
+  if (d >= before) d.setDate(d.getDate() - 7);
+  return d;
+}
+
+/** The window a match night gets from the league rule. */
+export function windowForMatch(matchDate: Date, rule: RegistrationRule) {
+  const closesAt = atTime(matchDate, rule.reg_close_time);
+  const opensAt = previousWeekday(rule.reg_open_weekday, rule.reg_open_time, closesAt);
+  return { opensAt, closesAt };
+}
+
+export type RegistrationPhase = "before" | "open" | "closed";
+
+/** Where a match night stands right now: not yet taking names, taking them, or shut. */
+export function registrationPhase(
+  match: {
+    status: string;
+    registration_opens_at: string | null;
+    registration_closes_at: string | null;
+  },
+  now: number = Date.now()
+): RegistrationPhase {
+  if (match.status !== "open") return "closed";
+  if (match.registration_opens_at && now < new Date(match.registration_opens_at).getTime())
+    return "before";
+  if (match.registration_closes_at && now >= new Date(match.registration_closes_at).getTime())
+    return "closed";
+  return "open";
+}
+
+/** "יום חמישי, 21.8 בשעה 21:00" */
+export function formatDateTime(value: string | Date) {
+  const d = typeof value === "string" ? new Date(value) : value;
+  const date = d.toLocaleDateString("he-IL", { day: "numeric", month: "numeric" });
+  const time = d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+  return `יום ${HE_DAYS[d.getDay()]}, ${date} בשעה ${time}`;
 }

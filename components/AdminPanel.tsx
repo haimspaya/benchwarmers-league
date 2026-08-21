@@ -1,34 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Avatar from "@/components/Avatar";
 import { useMe } from "@/components/SessionProvider";
 import { createClient } from "@/lib/supabase/client";
-import { cn, displayName, POSITION_LABEL } from "@/lib/utils";
-import type { Player, Tier } from "@/lib/types";
+import {
+  cn,
+  displayName,
+  formatDateTime,
+  HE_DAYS,
+  nextWeekday,
+  POSITION_LABEL,
+  toLocalInput,
+  windowForMatch,
+} from "@/lib/utils";
+import type { LeagueSettings, Player, Tier } from "@/lib/types";
 
 const TIERS: Tier[] = ["A", "B", "C"];
 
-/** Next occurrence of the given weekday at the given time, in local terms. */
-function nextWeekday(weekday: number, hhmm: string) {
-  const [h, m] = hhmm.split(":").map(Number);
-  const d = new Date();
-  d.setSeconds(0, 0);
-  d.setHours(h, m);
-  const delta = (weekday - d.getDay() + 7) % 7 || 7;
-  d.setDate(d.getDate() + delta);
-  return d;
-}
+/** Postgres hands back `time` as HH:MM:SS; the input wants HH:MM. */
+const hhmm = (t: string) => t.slice(0, 5);
 
-function toLocalInput(d: Date) {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(
-    d.getMinutes()
-  )}`;
-}
-
-export default function AdminPanel({ players }: { players: Player[] }) {
+export default function AdminPanel({
+  players,
+  settings,
+}: {
+  players: Player[];
+  settings: LeagueSettings;
+}) {
   const me = useMe();
   const router = useRouter();
   const supabase = createClient();
@@ -43,6 +43,48 @@ export default function AdminPanel({ players }: { players: Player[] }) {
 
   const [roster, setRoster] = useState(players);
 
+  // the league's recurring rule: registration opens on a weekday at a fixed
+  // hour and shuts at a fixed hour on the day of the match itself
+  const [openWeekday, setOpenWeekday] = useState(settings.reg_open_weekday);
+  const [openTime, setOpenTime] = useState(hhmm(settings.reg_open_time));
+  const [closeTime, setCloseTime] = useState(hhmm(settings.reg_close_time));
+  const [ruleSaved, setRuleSaved] = useState(false);
+
+  // the two concrete moments the rule produces for the night being opened,
+  // editable in place for a one-off change
+  const [opensAt, setOpensAt] = useState("");
+  const [closesAt, setClosesAt] = useState("");
+  const [windowEdited, setWindowEdited] = useState(false);
+
+  useEffect(() => {
+    if (windowEdited) return;
+    const w = windowForMatch(new Date(when), {
+      reg_open_weekday: openWeekday,
+      reg_open_time: openTime,
+      reg_close_time: closeTime,
+    });
+    setOpensAt(toLocalInput(w.opensAt));
+    setClosesAt(toLocalInput(w.closesAt));
+  }, [when, openWeekday, openTime, closeTime, windowEdited]);
+
+  async function saveRule() {
+    const { error } = await supabase
+      .from("league_settings")
+      .update({
+        reg_open_weekday: openWeekday,
+        reg_open_time: openTime,
+        reg_close_time: closeTime,
+        updated_by: me.id,
+      })
+      .eq("id", true);
+    if (error) {
+      setMsg(`שגיאה: ${error.message}`);
+      return;
+    }
+    setRuleSaved(true);
+    setTimeout(() => setRuleSaved(false), 2000);
+  }
+
   async function createMatch() {
     setBusy(true);
     setMsg(null);
@@ -56,6 +98,8 @@ export default function AdminPanel({ players }: { players: Player[] }) {
         notes: notes.trim() || null,
         created_by: me.id,
         status: "open",
+        registration_opens_at: opensAt ? new Date(opensAt).toISOString() : null,
+        registration_closes_at: closesAt ? new Date(closesAt).toISOString() : null,
       })
       .select()
       .single();
@@ -75,6 +119,65 @@ export default function AdminPanel({ players }: { players: Player[] }) {
 
   return (
     <div className="space-y-5">
+      <section className="card space-y-3 p-4">
+        <div>
+          <h2 className="font-bold">לוח זמנים להרשמה</h2>
+          <p className="text-xs text-slate-500">
+            הכלל חל על כל משחק חדש שנפתח. ההרשמה נפתחת לבד בזמן שנקבע — אי אפשר להירשם לפניו —
+            ונסגרת לבד בשעה שנקבעה ביום המשחק.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="label">ההרשמה נפתחת ביום</label>
+            <select
+              className="field"
+              value={openWeekday}
+              onChange={(e) => {
+                setOpenWeekday(Number(e.target.value));
+                setWindowEdited(false);
+              }}
+            >
+              {HE_DAYS.map((d, i) => (
+                <option key={d} value={i}>
+                  יום {d}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="label">בשעה</label>
+            <input
+              className="field"
+              type="time"
+              value={openTime}
+              onChange={(e) => {
+                setOpenTime(e.target.value);
+                setWindowEdited(false);
+              }}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="label">ההרשמה נסגרת ביום המשחק בשעה</label>
+          <input
+            className="field"
+            type="time"
+            value={closeTime}
+            onChange={(e) => {
+              setCloseTime(e.target.value);
+              setWindowEdited(false);
+            }}
+          />
+        </div>
+
+        <button className="btn-ghost w-full" onClick={saveRule}>
+          {ruleSaved ? "נשמר ✓" : "שמירת הכלל"}
+        </button>
+      </section>
+
       <section className="card space-y-3 p-4">
         <h2 className="font-bold">פתיחת משחק חדש</h2>
 
@@ -147,6 +250,40 @@ export default function AdminPanel({ players }: { players: Player[] }) {
             onChange={(e) => setNotes(e.target.value)}
             placeholder="מביאים 20 שקל, חולצה לבנה וכהה..."
           />
+        </div>
+
+        <div className="rounded-xl bg-white/5 p-3">
+          <p className="label">חלון ההרשמה לערב הזה</p>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="label">נפתחת</label>
+              <input
+                className="field"
+                type="datetime-local"
+                value={opensAt}
+                onChange={(e) => {
+                  setOpensAt(e.target.value);
+                  setWindowEdited(true);
+                }}
+              />
+            </div>
+            <div>
+              <label className="label">נסגרת</label>
+              <input
+                className="field"
+                type="datetime-local"
+                value={closesAt}
+                onChange={(e) => {
+                  setClosesAt(e.target.value);
+                  setWindowEdited(true);
+                }}
+              />
+            </div>
+          </div>
+          <p className="mt-2 text-[11px] text-slate-500">
+            {windowEdited ? "שונה ידנית לערב הזה." : "מחושב לפי לוח הזמנים למעלה."}
+            {opensAt && ` ההרשמה תיפתח ${formatDateTime(new Date(opensAt))}.`}
+          </p>
         </div>
 
         {msg && <p className="text-sm text-red-400">{msg}</p>}

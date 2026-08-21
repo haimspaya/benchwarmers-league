@@ -1,12 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { EmptyState } from "@/components/ui";
 import { useMe } from "@/components/SessionProvider";
-import { cn, displayName, POSITION_LABEL } from "@/lib/utils";
+import {
+  cn,
+  displayName,
+  formatDateTime,
+  POSITION_LABEL,
+  registrationPhase,
+  toLocalInput,
+} from "@/lib/utils";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { HubData } from "./types";
+import type { HubData, RegistrationRow } from "./types";
 
 export default function RegistrationTab({
   data,
@@ -20,9 +27,19 @@ export default function RegistrationTab({
   const me = useMe();
   const { match, registrations } = data;
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   const [guestName, setGuestName] = useState("");
 
+  // the window opens and closes on its own, so the tab has to notice the
+  // moment it passes without anyone reloading the page
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(t);
+  }, []);
+
   const mine = registrations.find((r) => r.player_id === me.id);
+  const phase = registrationPhase(match, now);
   const locked = match.status === "finished" || match.status === "cancelled";
 
   const going = useMemo(() => registrations.filter((r) => r.status === "in"), [registrations]);
@@ -33,11 +50,13 @@ export default function RegistrationTab({
 
   async function setStatus(status: "in" | "out") {
     setBusy(true);
-    if (mine) {
-      await supabase.from("registrations").update({ status }).eq("id", mine.id);
-    } else {
-      await supabase.from("registrations").insert({ match_id: match.id, player_id: me.id, status });
-    }
+    setErr(null);
+    const { error } = mine
+      ? await supabase.from("registrations").update({ status }).eq("id", mine.id)
+      : await supabase
+          .from("registrations")
+          .insert({ match_id: match.id, player_id: me.id, status });
+    if (error) setErr(error.message);
     await reload();
     setBusy(false);
   }
@@ -51,16 +70,21 @@ export default function RegistrationTab({
     const name = guestName.trim();
     if (!name) return;
     setBusy(true);
-    await supabase
+    setErr(null);
+    const { error } = await supabase
       .from("registrations")
       .insert({ match_id: match.id, is_guest: true, guest_name: name, status: "in" });
+    if (error) setErr(error.message);
     setGuestName("");
     await reload();
     setBusy(false);
   }
 
-  async function removeRegistration(id: string) {
-    await supabase.from("registrations").delete().eq("id", id);
+  /** Guests have no account to press "out" with, so an admin takes their name back. */
+  async function removeGuest(r: RegistrationRow) {
+    if (!confirm(`להוציא את ${r.guest_name || "האורח"} מהרשימה?`)) return;
+    const { error } = await supabase.from("registrations").delete().eq("id", r.id);
+    if (error) setErr(error.message);
     reload();
   }
 
@@ -75,28 +99,41 @@ export default function RegistrationTab({
         <div className="card p-4">
           <p className="mb-3 text-sm font-semibold text-slate-300">אתה משחק השבוע?</p>
           <div className="grid grid-cols-2 gap-2">
-            {options.map((opt) => (
-              <button
-                key={opt.key}
-                disabled={busy}
-                onClick={() => setStatus(opt.key)}
-                className={cn(
-                  "btn flex-col gap-1 py-3",
-                  mine?.status === opt.key
-                    ? opt.cls
-                    : "border border-white/15 bg-white/5 text-slate-300"
-                )}
-              >
-                <span className="text-xl leading-none">{opt.icon}</span>
-                {opt.label}
-              </button>
-            ))}
+            {options.map((opt) => {
+              // joining needs an open window; dropping out is always allowed,
+              // so a place can be freed at any hour
+              const disabled = busy || (opt.key === "in" && phase !== "open");
+              return (
+                <button
+                  key={opt.key}
+                  disabled={disabled}
+                  onClick={() => setStatus(opt.key)}
+                  className={cn(
+                    "btn flex-col gap-1 py-3",
+                    mine?.status === opt.key
+                      ? opt.cls
+                      : "border border-white/15 bg-white/5 text-slate-300",
+                    disabled && mine?.status !== opt.key && "opacity-40"
+                  )}
+                >
+                  <span className="text-xl leading-none">{opt.icon}</span>
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
+
+          <WindowNote match={match} phase={phase} />
+
           {mine && (
-            <p className="mt-3 text-center text-xs text-slate-500">
-              נרשמת כ״{mine.status === "in" ? "בפנים" : "בחוץ"}״ · אפשר לשנות עד תחילת המשחק
+            <p className="mt-2 text-center text-xs text-slate-500">
+              נרשמת כ״{mine.status === "in" ? "בפנים" : "בחוץ"}״
+              {mine.status === "in" &&
+                " · אם תסמן ״בחוץ״ המקום עובר לראשון בהמתנה, וחזרה תכניס אותך לסוף התור"}
             </p>
           )}
+
+          {err && <p className="mt-2 text-center text-xs text-red-400">{err}</p>}
         </div>
       )}
 
@@ -110,7 +147,7 @@ export default function RegistrationTab({
         isAdmin={me.is_admin}
         showAttendance={match.status === "finished" || match.status === "live"}
         onToggleAttended={toggleAttended}
-        onRemove={removeRegistration}
+        onRemoveGuest={removeGuest}
       />
 
       {waitlist.length > 0 && (
@@ -121,7 +158,7 @@ export default function RegistrationTab({
           accent="text-amber-400"
           meId={me.id}
           isAdmin={me.is_admin}
-          onRemove={removeRegistration}
+          onRemoveGuest={removeGuest}
         />
       )}
 
@@ -133,7 +170,7 @@ export default function RegistrationTab({
           accent="text-slate-500"
           meId={me.id}
           isAdmin={me.is_admin}
-          onRemove={removeRegistration}
+          onRemoveGuest={removeGuest}
           muted
         />
       )}
@@ -143,25 +180,137 @@ export default function RegistrationTab({
       )}
 
       {me.is_admin && !locked && (
-        <div className="card p-4">
-          <p className="label">הוספת אורח (בלי חשבון)</p>
-          <div className="flex gap-2">
-            <input
-              className="field"
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-              placeholder="שם האורח"
-            />
-            <button
-              className="btn-ghost shrink-0"
-              onClick={addGuest}
-              disabled={busy || !guestName.trim()}
-            >
-              הוסף
-            </button>
-          </div>
-        </div>
+        <>
+          {phase === "open" && (
+            <div className="card p-4">
+              <p className="label">הוספת אורח (בלי חשבון)</p>
+              <div className="flex gap-2">
+                <input
+                  className="field"
+                  value={guestName}
+                  onChange={(e) => setGuestName(e.target.value)}
+                  placeholder="שם האורח"
+                />
+                <button
+                  className="btn-ghost shrink-0"
+                  onClick={addGuest}
+                  disabled={busy || !guestName.trim()}
+                >
+                  הוסף
+                </button>
+              </div>
+              <p className="mt-2 text-[11px] text-slate-500">
+                האורח נכנס לסוף התור, כמו כל נרשם אחר.
+              </p>
+            </div>
+          )}
+
+          <WindowEditor match={match} supabase={supabase} reload={reload} />
+        </>
       )}
+    </div>
+  );
+}
+
+/** When the list opens, or when it shut. */
+function WindowNote({
+  match,
+  phase,
+}: {
+  match: HubData["match"];
+  phase: "before" | "open" | "closed";
+}) {
+  if (phase === "before" && match.registration_opens_at)
+    return (
+      <p className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-center text-xs font-semibold text-amber-300">
+        ⏳ ההרשמה נפתחת {formatDateTime(match.registration_opens_at)}
+      </p>
+    );
+
+  if (phase === "closed")
+    return (
+      <p className="mt-3 rounded-xl bg-white/5 px-3 py-2 text-center text-xs font-semibold text-slate-400">
+        🔒 ההרשמה נסגרה
+        {match.registration_closes_at && ` ${formatDateTime(match.registration_closes_at)}`} · מי
+        שלא מגיע עדיין יכול לסמן ״בחוץ״ ולפנות מקום
+      </p>
+    );
+
+  if (match.registration_closes_at)
+    return (
+      <p className="mt-3 text-center text-xs text-slate-500">
+        ההרשמה נסגרת {formatDateTime(match.registration_closes_at)}
+      </p>
+    );
+
+  return null;
+}
+
+/** Per-night override of the league's recurring rule. */
+function WindowEditor({
+  match,
+  supabase,
+  reload,
+}: {
+  match: HubData["match"];
+  supabase: SupabaseClient;
+  reload: () => void;
+}) {
+  const [opens, setOpens] = useState(
+    match.registration_opens_at ? toLocalInput(new Date(match.registration_opens_at)) : ""
+  );
+  const [closes, setCloses] = useState(
+    match.registration_closes_at ? toLocalInput(new Date(match.registration_closes_at)) : ""
+  );
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    setBusy(true);
+    await supabase
+      .from("matches")
+      .update({
+        registration_opens_at: opens ? new Date(opens).toISOString() : null,
+        registration_closes_at: closes ? new Date(closes).toISOString() : null,
+      })
+      .eq("id", match.id);
+    setBusy(false);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+    reload();
+  }
+
+  return (
+    <div className="card space-y-3 p-4">
+      <div>
+        <p className="label">חלון ההרשמה למשחק הזה</p>
+        <p className="text-[11px] text-slate-500">
+          נקבע אוטומטית לפי כלל הליגה. אפשר להזיז אותו כאן רק לערב הזה.
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="label">נפתחת</label>
+          <input
+            className="field"
+            type="datetime-local"
+            value={opens}
+            onChange={(e) => setOpens(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="label">נסגרת</label>
+          <input
+            className="field"
+            type="datetime-local"
+            value={closes}
+            onChange={(e) => setCloses(e.target.value)}
+          />
+        </div>
+      </div>
+      <button className="btn-ghost w-full" onClick={save} disabled={busy}>
+        {busy ? "שומר..." : saved ? "נשמר ✓" : "שמירת חלון ההרשמה"}
+      </button>
     </div>
   );
 }
@@ -177,7 +326,7 @@ function PlayerGroup({
   muted,
   showAttendance,
   onToggleAttended,
-  onRemove,
+  onRemoveGuest,
 }: {
   title: string;
   count: number;
@@ -189,7 +338,7 @@ function PlayerGroup({
   muted?: boolean;
   showAttendance?: boolean;
   onToggleAttended?: (id: string, current: boolean | null) => void;
-  onRemove?: (id: string) => void;
+  onRemoveGuest?: (r: RegistrationRow) => void;
 }) {
   if (rows.length === 0) return null;
 
@@ -238,11 +387,13 @@ function PlayerGroup({
                 </button>
               )}
 
-              {isAdmin && onRemove && (
+              {/* a member's place is theirs alone: only they can give it up, by
+                  marking themselves out. A guest has no account, so an admin does it. */}
+              {isAdmin && r.is_guest && onRemoveGuest && (
                 <button
-                  onClick={() => onRemove(r.id)}
+                  onClick={() => onRemoveGuest(r)}
                   className="px-1 text-lg leading-none text-slate-600 hover:text-red-400"
-                  aria-label="הסרה"
+                  aria-label="הסרת אורח"
                 >
                   ×
                 </button>

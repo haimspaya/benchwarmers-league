@@ -32,19 +32,37 @@ export type Match = {
   notes: string | null;
   created_by: string | null;
   created_at: string;
+  /** registration accepts names only between these two moments */
+  registration_opens_at: string | null;
+  registration_closes_at: string | null;
 };
 
 export type Registration = {
   id: string;
   match_id: string;
-  player_id: string;
+  /** null for a guest, who has no account */
+  player_id: string | null;
   status: RegStatus;
   attended: boolean | null;
   is_guest: boolean;
   guest_name: string | null;
   note: string | null;
   created_at: string;
+  /** place in the queue - reset when a player drops out and comes back */
+  joined_at: string;
   players?: Player;
+};
+
+/** The league's recurring registration rule, one row for everyone. */
+export type LeagueSettings = {
+  id: boolean;
+  /** 0 = Sunday */
+  reg_open_weekday: number;
+  reg_open_time: string;
+  /** on the day of the match itself */
+  reg_close_time: string;
+  updated_at: string;
+  updated_by: string | null;
 };
 
 export type Team = {
