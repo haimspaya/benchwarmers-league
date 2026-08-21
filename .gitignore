@@ -1,0 +1,17 @@
+# dependencies
+node_modules
+
+# next.js
+.next
+next-env.d.ts
+*.tsbuildinfo
+
+# environment - never commit these, set them in Vercel project settings
+.env
+.env.local
+.env.production
+.env*.local
+
+# vercel / tooling
+.vercel
+.claude
