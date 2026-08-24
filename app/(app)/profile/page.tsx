@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader, StatCard } from "@/components/ui";
 import { normalizeStats } from "@/lib/utils";
+import { formatPhone } from "@/lib/phone";
 import ProfileForm from "@/components/ProfileForm";
 import type { PlayerStats } from "@/lib/types";
 
@@ -19,11 +20,19 @@ export default async function ProfilePage() {
     .eq("player_id", user!.id)
     .maybeSingle();
 
+  // the address on the auth record is synthetic; the number is what the player
+  // signed up with and the only half of it worth showing back
+  const { data: me } = await supabase
+    .from("players")
+    .select("phone")
+    .eq("id", user!.id)
+    .maybeSingle();
+
   const p = stats ? normalizeStats([stats as PlayerStats])[0] : null;
 
   return (
     <>
-      <PageHeader title="הפרופיל שלי" subtitle={user?.email ?? undefined} />
+      <PageHeader title="הפרופיל שלי" subtitle={formatPhone(me?.phone) || undefined} />
 
       {p && (
         <div className="mb-5 grid grid-cols-4 gap-2">

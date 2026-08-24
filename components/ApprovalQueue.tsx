@@ -6,6 +6,7 @@ import Avatar from "@/components/Avatar";
 import { useMe } from "@/components/SessionProvider";
 import { createClient } from "@/lib/supabase/client";
 import { displayName, relativeDays } from "@/lib/utils";
+import { formatPhone } from "@/lib/phone";
 import type { Player } from "@/lib/types";
 
 export default function ApprovalQueue({ pending }: { pending: Player[] }) {
@@ -58,6 +59,10 @@ export default function ApprovalQueue({ pending }: { pending: Player[] }) {
               <Avatar name={displayName(p)} url={p.avatar_url} size={40} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{displayName(p)}</p>
+                {/* the number is who they are now, and it settles which דני this is */}
+                <p className="text-[11px] text-slate-500" dir="ltr">
+                  {formatPhone(p.phone)}
+                </p>
                 <p className="text-[11px] text-slate-500">
                   נרשם {relativeDays(p.joined_at)}
                 </p>

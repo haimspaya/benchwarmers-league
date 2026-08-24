@@ -40,12 +40,24 @@ in Vercel under Settings → Environment Variables — env files are deliberatel
 | **Live** | shared match clock (state lives on the server, so every phone agrees), score, goal log with scorer and minute, buzz at full time. Any member can run it, not just the admin |
 | **Ratings** | anonymous 1–10 rating by the admins, and a player-of-the-night vote open to everyone |
 | **Stats** | top scorer, win %, attendance, rating, MVP; per-player history and form |
-| **Membership** | new signups wait for admin approval; an inactivity filter surfaces players who stopped turning up |
+| **Membership** | signup is a phone number and a password - no email, no verification step; new signups wait for admin approval; an inactivity filter surfaces players who stopped turning up |
+| **Calendar** | a player who is on the list can drop the night into their phone's calendar, with a reminder half an hour before kick-off |
 
 ## Database
 
 See [`supabase/README.md`](supabase/README.md). The full migration history is in
 `supabase/migrations/` and the schema can be rebuilt from scratch.
+
+## Signing in
+
+Accounts are keyed by **phone number**, not email. Supabase Auth still wants an address, so
+the app builds a synthetic one from the number (`0501234567@benchwarmers.local`) in
+`lib/phone.ts`. Nobody ever sees it, nothing is ever sent to it, and email confirmations are
+off - the number and a password are the whole of it. The number a player typed also lands on
+`players.phone`, which is what the app shows.
+
+Numbers are normalised before use, so `+972 50-123 4567`, `050-1234567` and `50 1234567`
+are all the same account.
 
 ## Roles
 

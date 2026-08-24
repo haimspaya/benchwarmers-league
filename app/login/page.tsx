@@ -3,28 +3,40 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { normalizePhone, phoneToEmail } from "@/lib/phone";
 
 export default function LoginPage() {
   const router = useRouter();
   const supabase = createClient();
 
   const [mode, setMode] = useState<"login" | "signup">("login");
-  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    setNotice(null);
+
+    // every account is keyed on its number; the address handed to Auth is
+    // synthetic and never leaves this function
+    const normalized = normalizePhone(phone);
+    if (!normalized) {
+      setError("מספר טלפון לא תקין - צריך מספר נייד, למשל 050-1234567");
+      setBusy(false);
+      return;
+    }
+    const identifier = phoneToEmail(normalized);
 
     if (mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({
+        email: identifier,
+        password,
+      });
       if (error) setError(translate(error.message));
       else {
         router.replace("/");
@@ -36,17 +48,22 @@ export default function LoginPage() {
         setBusy(false);
         return;
       }
-      const { data, error } = await supabase.auth.signUp({
-        email,
+      const { error } = await supabase.auth.signUp({
+        email: identifier,
         password,
-        options: { data: { full_name: fullName.trim(), nickname: nickname.trim() } },
+        options: {
+          data: {
+            full_name: fullName.trim(),
+            nickname: nickname.trim(),
+            phone: normalized,
+          },
+        },
       });
+      // confirmations are off, so a successful signup comes back signed in
       if (error) setError(translate(error.message));
-      else if (data.session) {
+      else {
         router.replace("/");
         router.refresh();
-      } else {
-        setNotice("נשלח אליך מייל אימות. אשר אותו ואז התחבר.");
       }
     }
     setBusy(false);
@@ -72,7 +89,6 @@ export default function LoginPage() {
             onClick={() => {
               setMode(m);
               setError(null);
-              setNotice(null);
             }}
             className={`rounded-lg py-2 text-sm font-semibold transition ${
               mode === m ? "bg-pitch-500 text-ink-950" : "text-slate-400"
@@ -109,16 +125,17 @@ export default function LoginPage() {
         )}
 
         <div>
-          <label className="label">אימייל</label>
+          <label className="label">טלפון</label>
           <input
             className="field"
-            type="email"
+            type="tel"
+            inputMode="tel"
             required
             dir="ltr"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            autoComplete="email"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="050-1234567"
+            autoComplete="tel"
           />
         </div>
 
@@ -142,11 +159,6 @@ export default function LoginPage() {
             {error}
           </p>
         )}
-        {notice && (
-          <p className="rounded-xl border border-pitch-500/30 bg-pitch-500/10 px-3 py-2 text-sm text-pitch-400">
-            {notice}
-          </p>
-        )}
 
         <button className="btn-primary w-full" disabled={busy}>
           {busy ? "רגע..." : mode === "login" ? "כניסה" : "יאללה, תרשמו אותי"}
@@ -154,7 +166,9 @@ export default function LoginPage() {
       </form>
 
       <p className="mt-6 text-center text-xs text-slate-600">
-        השחקן הראשון שנרשם הופך אוטומטית למנהל הליגה
+        {mode === "signup"
+          ? "בלי מייל ובלי אימות - מספר הטלפון והסיסמה, וזהו"
+          : "השחקן הראשון שנרשם הופך אוטומטית למנהל הליגה"}
       </p>
     </main>
   );
@@ -162,9 +176,10 @@ export default function LoginPage() {
 
 function translate(msg: string) {
   const m = msg.toLowerCase();
-  if (m.includes("invalid login")) return "אימייל או סיסמה שגויים";
-  if (m.includes("already registered")) return "האימייל הזה כבר רשום - נסה להתחבר";
+  if (m.includes("invalid login")) return "מספר טלפון או סיסמה שגויים";
+  if (m.includes("already registered") || m.includes("already been registered"))
+    return "המספר הזה כבר רשום - נסה להתחבר";
   if (m.includes("password")) return "הסיסמה קצרה מדי (לפחות 6 תווים)";
-  if (m.includes("email")) return "כתובת אימייל לא תקינה";
+  if (m.includes("email")) return "מספר טלפון לא תקין";
   return msg;
 }

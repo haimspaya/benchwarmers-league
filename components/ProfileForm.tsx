@@ -7,6 +7,7 @@ import Avatar from "@/components/Avatar";
 import { useMe } from "@/components/SessionProvider";
 import { createClient } from "@/lib/supabase/client";
 import { cn, displayName, POSITION_LABEL } from "@/lib/utils";
+import { formatPhone } from "@/lib/phone";
 import type { Position } from "@/lib/types";
 
 const POSITIONS: Position[] = ["GK", "DEF", "MID", "ATT"];
@@ -18,7 +19,6 @@ export default function ProfileForm() {
 
   const [fullName, setFullName] = useState(me.full_name);
   const [nickname, setNickname] = useState(me.nickname ?? "");
-  const [phone, setPhone] = useState(me.phone ?? "");
   const [position, setPosition] = useState<Position>(me.position);
   const [avatarUrl, setAvatarUrl] = useState(me.avatar_url ?? "");
   const [saved, setSaved] = useState(false);
@@ -31,7 +31,6 @@ export default function ProfileForm() {
       .update({
         full_name: fullName.trim(),
         nickname: nickname.trim() || null,
-        phone: phone.trim() || null,
         position,
         avatar_url: avatarUrl.trim() || null,
       })
@@ -82,14 +81,19 @@ export default function ProfileForm() {
 
         <div>
           <label className="label">טלפון</label>
+          {/* half of what you log in with, and its twin lives on the auth
+              record - changing it here would drift the two apart */}
           <input
-            className="field"
+            className="field opacity-60"
             dir="ltr"
             type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="050-0000000"
+            value={formatPhone(me.phone)}
+            readOnly
+            disabled
           />
+          <p className="mt-1 text-[11px] text-slate-500">
+            זה המספר שאיתו אתה נכנס לאפליקציה. לשינוי - דבר עם מנהל הליגה.
+          </p>
         </div>
 
         <div>

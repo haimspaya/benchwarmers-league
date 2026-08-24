@@ -30,6 +30,15 @@ Views: `player_stats`, `player_game_results`, `match_team_standings`, `match_sum
 
 ## Rules worth knowing
 
+- **Accounts are keyed by phone, not email.** `auth.users.email` holds a synthetic address
+  built from the number (`0501234567@benchwarmers.local`) purely so Auth has something to
+  key on; no mail is ever sent to it and confirmations are off. The real number is on
+  `players.phone`, unique among the rows that have one. It is frozen by
+  `guard_player_fields` for anyone holding a JWT - admins included - because its twin lives
+  on the auth record and the two must not drift. Changing a number means updating
+  `auth.users.email`, the matching `auth.identities` row (`provider_id` and
+  `identity_data->>'email'`) and `players.phone` together, from the dashboard or the
+  service role.
 - **The first account to sign up becomes admin.** Everyone after that lands in
   `approval_status = 'pending'` and sees only a waiting screen until an admin approves them.
   This is enforced in RLS, not just in the UI: a pending member can read their own profile

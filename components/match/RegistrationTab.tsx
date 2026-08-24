@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Avatar from "@/components/Avatar";
+import AddToCalendar from "./AddToCalendar";
 import { EmptyState } from "@/components/ui";
 import { useMe } from "@/components/SessionProvider";
 import {
@@ -136,6 +137,9 @@ export default function RegistrationTab({
           {err && <p className="mt-2 text-center text-xs text-red-400">{err}</p>}
         </div>
       )}
+
+      {/* only worth offering once you actually have a place to show up for */}
+      {mine?.status === "in" && !locked && <AddToCalendar match={match} />}
 
       <PlayerGroup
         title="מגיעים"
