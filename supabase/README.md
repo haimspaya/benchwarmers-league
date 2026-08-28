@@ -47,6 +47,11 @@ Views: `player_stats`, `player_game_results`, `match_team_standings`, `match_sum
   own `is_admin`, `skill_rating`, `tier`, `is_active` or approval columns - the trigger
   silently restores the old values. The clamp is skipped when there is no JWT, so the
   service role and the Supabase dashboard can still edit freely.
+- **A draw goes to extra time by itself.** A game carries its own
+  `overtime_seconds` (2 minutes by default, 0 to switch it off), chosen when the game is
+  opened. The moment regulation ends level, whichever phone is watching the clock latches
+  `overtime_started`, and the extra time is played out even if a goal then breaks the tie.
+  The effective length of a game is `duration_seconds + (overtime_started ? overtime_seconds : 0)`.
 - **Scores are derived.** `games.score_a/score_b` are maintained by a trigger that counts
   rows in `goals`; never write them by hand.
 - **Deleting teams deletes their games.** `games.team_a_id/team_b_id` cascade, so

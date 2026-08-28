@@ -16,10 +16,34 @@ const DURATIONS = [
   { label: "15 דק׳", seconds: 900 },
 ];
 
+const OVERTIMES = [
+  { label: "ללא", seconds: 0 },
+  { label: "1 דק׳", seconds: 60 },
+  { label: "2 דק׳", seconds: 120 },
+  { label: "3 דק׳", seconds: 180 },
+  { label: "5 דק׳", seconds: 300 },
+];
+
 /** Seconds the clock has actually run, including the currently ticking segment. */
 function elapsedOf(game: Game, now: number) {
   if (game.status !== "live" || !game.started_at) return game.elapsed_seconds;
   return game.elapsed_seconds + Math.max(0, (now - new Date(game.started_at).getTime()) / 1000);
+}
+
+/** Regulation, plus the extra time once it has been awarded. */
+function totalOf(game: Game) {
+  return game.duration_seconds + (game.overtime_started ? game.overtime_seconds : 0);
+}
+
+/** Level at full time and extra time still to come - the clock is not over yet. */
+function overtimeDue(game: Game, now: number) {
+  return (
+    game.status === "live" &&
+    !game.overtime_started &&
+    game.overtime_seconds > 0 &&
+    game.score_a === game.score_b &&
+    elapsedOf(game, now) >= game.duration_seconds
+  );
 }
 
 export default function LiveTab({
@@ -36,10 +60,12 @@ export default function LiveTab({
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const buzzed = useRef<Set<string>>(new Set());
+  const extending = useRef<Set<string>>(new Set());
 
   const [teamA, setTeamA] = useState<string>("");
   const [teamB, setTeamB] = useState<string>("");
   const [duration, setDuration] = useState(480);
+  const [overtime, setOvertime] = useState(120);
 
   useEffect(() => {
     if (teams.length >= 2) {
@@ -55,16 +81,35 @@ export default function LiveTab({
     return () => clearInterval(id);
   }, [anyLive]);
 
-  // buzz once when a running clock reaches full time
+  // buzz once when a running clock reaches full time - and again at the end
+  // of extra time, since the key carries the length the clock is running to
   useEffect(() => {
     for (const g of games) {
       if (g.status !== "live") continue;
-      if (elapsedOf(g, now) >= g.duration_seconds && !buzzed.current.has(g.id)) {
-        buzzed.current.add(g.id);
+      const key = `${g.id}:${totalOf(g)}`;
+      if (elapsedOf(g, now) >= totalOf(g) && !buzzed.current.has(key)) {
+        buzzed.current.add(key);
         navigator.vibrate?.([300, 120, 300]);
       }
     }
   }, [games, now]);
+
+  // full time on a draw: extra time starts by itself. Whoever is watching
+  // writes the latch; the `overtime_started` filter makes the losers of the
+  // race a no-op, and the ref keeps this phone from writing twice.
+  useEffect(() => {
+    for (const g of games) {
+      if (!overtimeDue(g, now) || extending.current.has(g.id)) continue;
+      extending.current.add(g.id);
+      navigator.vibrate?.([120, 80, 120, 80, 320]);
+      void supabase
+        .from("games")
+        .update({ overtime_started: true })
+        .eq("id", g.id)
+        .eq("overtime_started", false)
+        .then(reload);
+    }
+  }, [games, now, supabase, reload]);
 
   const teamById = useMemo(() => {
     const map = new Map<string, TeamRow>();
@@ -80,6 +125,7 @@ export default function LiveTab({
       team_a_id: teamA,
       team_b_id: teamB,
       duration_seconds: duration,
+      overtime_seconds: overtime,
       game_order: games.length + 1,
     });
     if (match.status !== "live") {
@@ -240,6 +286,30 @@ export default function LiveTab({
               ))}
             </div>
           </div>
+          <div>
+            <p className="label">הארכה בתיקו</p>
+            <div className="grid grid-cols-5 gap-1.5">
+              {OVERTIMES.map((o) => (
+                <button
+                  key={o.seconds}
+                  onClick={() => setOvertime(o.seconds)}
+                  className={cn(
+                    "btn px-1 py-2 text-xs",
+                    overtime === o.seconds
+                      ? "bg-white/15 text-white"
+                      : "border border-white/10 bg-white/5 text-slate-400"
+                  )}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              {overtime === 0
+                ? "בתיקו בתום הזמן לא תתווסף הארכה"
+                : "אם המשחק בתיקו בתום הזמן, ההארכה מתחילה אוטומטית"}
+            </p>
+          </div>
           <button
             className="btn-primary w-full"
             onClick={createGame}
@@ -293,10 +363,15 @@ function GameCard({
   const [picker, setPicker] = useState<string | null>(null);
 
   const elapsed = elapsedOf(game, now);
-  const remaining = game.duration_seconds - elapsed;
-  const overtime = remaining <= 0;
-  const progress = Math.min(100, (elapsed / game.duration_seconds) * 100);
+  const total = totalOf(game);
+  const remaining = total - elapsed;
   const live = game.status === "live";
+  const inOvertime = game.overtime_started;
+  // the whistle went on a draw: extra time is a beat away, so hold the shout
+  const pending = overtimeDue(game, now);
+  // the clock is over and the game is decided - one last attack and that is it
+  const lastAttack = remaining <= 0 && live && !pending;
+  const progress = Math.min(100, (elapsed / total) * 100);
 
   const slotsOf = (t?: TeamRow): SquadSlot[] => t?.team_members ?? [];
   const allSlots = [...slotsOf(teamA), ...slotsOf(teamB)];
@@ -314,19 +389,28 @@ function GameCard({
     <section className="card overflow-hidden">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
         <span className="text-xs font-semibold text-slate-400">משחק #{game.game_order}</span>
-        <span
-          className={cn(
-            "chip",
-            live
-              ? "bg-red-500/20 text-red-400"
+        <div className="flex items-center gap-1.5">
+          {inOvertime && <span className="chip bg-amber-500/15 text-amber-400">הארכה</span>}
+          <span
+            className={cn(
+              "chip",
+              live
+                ? "bg-red-500/20 text-red-400"
+                : game.status === "finished"
+                ? "bg-white/10 text-slate-400"
+                : "bg-amber-500/15 text-amber-400"
+            )}
+          >
+            {live && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />}
+            {live
+              ? "חי"
               : game.status === "finished"
-              ? "bg-white/10 text-slate-400"
-              : "bg-amber-500/15 text-amber-400"
-          )}
-        >
-          {live && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />}
-          {live ? "חי" : game.status === "finished" ? "הסתיים" : game.status === "paused" ? "מושהה" : "טרם החל"}
-        </span>
+              ? "הסתיים"
+              : game.status === "paused"
+              ? "מושהה"
+              : "טרם החל"}
+          </span>
+        </div>
       </div>
 
       {/* scoreboard */}
@@ -336,13 +420,17 @@ function GameCard({
           <div
             className={cn(
               "text-3xl font-black tabular-nums",
-              overtime && live ? "text-red-400" : "text-slate-200"
+              lastAttack || pending
+                ? "text-red-400"
+                : inOvertime
+                ? "text-amber-400"
+                : "text-slate-200"
             )}
           >
             {formatClock(Math.abs(remaining))}
           </div>
           <div className="text-[10px] text-slate-500">
-            {overtime ? "זמן נוסף" : "נותרו"}
+            {pending ? "יוצאים להארכה" : remaining <= 0 ? "זמן נוסף" : inOvertime ? "הארכה" : "נותרו"}
           </div>
         </div>
         <TeamSide team={teamB} score={game.score_b} align="end" />
@@ -350,10 +438,22 @@ function GameCard({
 
       <div className="mx-4 h-1 overflow-hidden rounded-full bg-white/10">
         <div
-          className={cn("h-full transition-all", overtime ? "bg-red-500" : "bg-pitch-500")}
+          className={cn(
+            "h-full transition-all",
+            remaining <= 0 ? "bg-red-500" : inOvertime ? "bg-amber-400" : "bg-pitch-500"
+          )}
           style={{ width: `${progress}%` }}
         />
       </div>
+
+      {/* the shout that ends the game */}
+      {lastAttack && (
+        <div className="mt-3 border-y border-red-500/30 bg-red-500/10 py-2 text-center">
+          <span className="inline-block text-xl font-black tracking-wide text-red-500 [text-shadow:0_0_18px_rgba(239,68,68,.55)] motion-safe:animate-flash">
+            התקפה אחרונה!
+          </span>
+        </div>
+      )}
 
       {/* clock controls */}
       <div className="grid grid-cols-3 gap-2 p-4">

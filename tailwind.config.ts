@@ -11,8 +11,12 @@ const config: Config = {
       fontFamily: { sans: ["var(--font-heb)", "system-ui", "sans-serif"] },
       keyframes: {
         pop: { "0%": { transform: "scale(.8)", opacity: "0" }, "100%": { transform: "scale(1)", opacity: "1" } },
+        flash: {
+          "0%, 100%": { opacity: "0", transform: "scale(.94)" },
+          "50%": { opacity: "1", transform: "scale(1.04)" },
+        },
       },
-      animation: { pop: "pop .18s ease-out" },
+      animation: { pop: "pop .18s ease-out", flash: "flash 1.4s ease-in-out infinite" },
     },
   },
   plugins: [],

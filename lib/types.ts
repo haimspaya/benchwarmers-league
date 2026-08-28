@@ -81,6 +81,10 @@ export type Game = {
   score_b: number;
   status: GameStatus;
   duration_seconds: number;
+  /** Length of the extra time played on a draw; 0 means the game has none. */
+  overtime_seconds: number;
+  /** Latched when regulation ended level, so extra time survives a goal. */
+  overtime_started: boolean;
   started_at: string | null;
   ended_at: string | null;
   elapsed_seconds: number;
