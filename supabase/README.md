@@ -13,6 +13,20 @@ supabase link --project-ref <ref>
 supabase db push
 ```
 
+## Tests
+
+`tests/concurrent-registration.mjs` drives the real API with twenty signed-in users
+registering for the same night at once, and checks that the twenty come out in one stable
+order with nobody sharing a place. It creates a throwaway match and twenty `05099xxxxx`
+accounts and deletes both on the way out, so point it at a staging project if you have one.
+
+It needs the project's service role key, in `SUPABASE_SERVICE_ROLE_KEY` in the environment
+or as a third line in `.env.local` (which is gitignored).
+
+```bash
+npm run test:registration
+```
+
 ## Shape
 
 | table | purpose |
@@ -63,9 +77,17 @@ Views: `player_stats`, `player_game_results`, `match_team_standings`, `match_sum
   `created_at`, so a slot cannot be moved onto another name. RLS allows a delete only of
   your own row, or of a guest row by an admin. What an admin can still edit on someone
   else's row is `attended`.
-- **Leaving gives the place up for good.** `registrations.joined_at` is the queue position
-  and the app orders by it. Marking yourself out and coming back sets it to `now()`, so the
-  player who moved up keeps the place and the returning one joins at the end.
+- **The place in the queue is a number, handed out one at a time.**
+  `registrations.queue_pos` is the order the app draws the list in - the first
+  `max_players` are the squad, the rest are the waitlist. It is assigned by
+  `guard_registration_slot` inside `pg_advisory_xact_lock`, one writer per match night, so
+  twenty phones registering in the same second walk away with twenty different places
+  instead of a pile of rows tied on the same timestamp. `unique (match_id, queue_pos)`
+  makes a shared place impossible even if the gate is ever bypassed. `joined_at` is still
+  there, but only as *when* they joined. Never write `queue_pos` by hand: the guard
+  overwrites it on insert and freezes it on update.
+- **Leaving gives the place up for good.** Marking yourself out and coming back takes a
+  fresh `queue_pos` at the end of the queue, so the player who moved up keeps the place.
 - **Registration runs on the clock.** `matches.registration_opens_at / registration_closes_at`
   are absolute moments, computed in the browser from `league_settings` when the night is
   opened and editable per night. Joining outside that window is refused by the trigger for

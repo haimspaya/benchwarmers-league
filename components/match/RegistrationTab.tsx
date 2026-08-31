@@ -49,15 +49,31 @@ export default function RegistrationTab({
   const confirmed = going.slice(0, match.max_players);
   const waitlist = going.slice(match.max_players);
 
+  // the queue is the same on every phone now, so a player can be told
+  // plainly which side of the line they are on
+  const myIndex = mine ? going.findIndex((r) => r.id === mine.id) : -1;
+  const myPlace =
+    myIndex < 0
+      ? "נרשמת כ״בפנים״"
+      : myIndex < match.max_players
+        ? `אתה בפנים · מקום ${myIndex + 1} מתוך ${match.max_players}`
+        : `אתה ברשימת ההמתנה · מקום ${myIndex + 1 - match.max_players}`;
+
   async function setStatus(status: "in" | "out") {
     setBusy(true);
     setErr(null);
-    const { error } = mine
-      ? await supabase.from("registrations").update({ status }).eq("id", mine.id)
-      : await supabase
-          .from("registrations")
-          .insert({ match_id: match.id, player_id: me.id, status });
-    if (error) setErr(error.message);
+    // One statement, whether or not a row is already there. Deciding
+    // between insert and update from `mine` means deciding from a snapshot
+    // that can be seconds old on a busy night: a second tap, or a reload
+    // that has not landed yet, would send a second insert and come back
+    // with a raw unique-violation. The database resolves it instead.
+    const { error } = await supabase
+      .from("registrations")
+      .upsert(
+        { match_id: match.id, player_id: me.id, status },
+        { onConflict: "match_id,player_id" }
+      );
+    if (error) setErr(registrationError(error));
     await reload();
     setBusy(false);
   }
@@ -128,7 +144,7 @@ export default function RegistrationTab({
 
           {mine && (
             <p className="mt-2 text-center text-xs text-slate-500">
-              נרשמת כ״{mine.status === "in" ? "בפנים" : "בחוץ"}״
+              {mine.status === "in" ? myPlace : "נרשמת כ״בחוץ״"}
               {mine.status === "in" &&
                 " · אם תסמן ״בחוץ״ המקום עובר לראשון בהמתנה, וחזרה תכניס אותך לסוף התור"}
             </p>
@@ -214,6 +230,15 @@ export default function RegistrationTab({
       )}
     </div>
   );
+}
+
+/**
+ * The two the pitch actually sees: the window shutting under someone's
+ * finger, and a second tap that raced the first one in.
+ */
+function registrationError(error: { code?: string; message: string }) {
+  if (error.code === "23505") return "כבר נרשמת למשחק הזה";
+  return error.message;
 }
 
 /** When the list opens, or when it shut. */

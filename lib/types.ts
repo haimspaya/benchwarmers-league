@@ -48,8 +48,10 @@ export type Registration = {
   guest_name: string | null;
   note: string | null;
   created_at: string;
-  /** place in the queue - reset when a player drops out and comes back */
+  /** when they joined - reset when a player drops out and comes back */
   joined_at: string;
+  /** place in the queue, handed out by the database under a per-match lock */
+  queue_pos: number;
   players?: Player;
 };
 

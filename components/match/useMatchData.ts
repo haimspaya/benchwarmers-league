@@ -17,7 +17,9 @@ export function useMatchData(matchId: string) {
         .from("registrations")
         .select("*, players(*)")
         .eq("match_id", matchId)
-        .order("joined_at"),
+        // queue_pos is handed out one at a time by the database, so every
+        // phone sorts the list into exactly the same order
+        .order("queue_pos"),
       supabase
         .from("teams")
         .select(
@@ -66,12 +68,21 @@ export function useMatchData(matchId: string) {
       timer = setTimeout(load, 220);
     };
 
+    // narrowed to this night where the row carries a match_id: twenty people
+    // registering at once is twenty events, and every phone with a match page
+    // open would otherwise reload for all of them, for every night at once
+    const here = `match_id=eq.${matchId}`;
     const channel = supabase
       .channel(`match:${matchId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "registrations" }, bump)
-      .on("postgres_changes", { event: "*", schema: "public", table: "teams" }, bump)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "registrations", filter: here },
+        bump
+      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "teams", filter: here }, bump)
+      .on("postgres_changes", { event: "*", schema: "public", table: "games", filter: here }, bump)
+      // these two hang off a team / a game, so the night is not on the row
       .on("postgres_changes", { event: "*", schema: "public", table: "team_members" }, bump)
-      .on("postgres_changes", { event: "*", schema: "public", table: "games" }, bump)
       .on("postgres_changes", { event: "*", schema: "public", table: "goals" }, bump)
       .subscribe();
 
