@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import DeleteMatchButton from "@/components/DeleteMatchButton";
 import { PageHeader, EmptyState, StatusChip } from "@/components/ui";
 import { formatMatchDate } from "@/lib/utils";
 
@@ -38,8 +39,8 @@ export default async function MatchesPage() {
           {rows.map((m) => {
             const when = formatMatchDate(m.match_date);
             return (
-              <li key={m.id}>
-                <Link href={`/match/${m.id}`} className="card block p-4 transition hover:bg-white/[0.07]">
+              <li key={m.id} className="card overflow-hidden">
+                <Link href={`/match/${m.id}`} className="block p-4 transition hover:bg-white/[0.07]">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-bold">
@@ -68,6 +69,14 @@ export default async function MatchesPage() {
                     </div>
                   </div>
                 </Link>
+
+                {/* renders nothing for anyone but an admin */}
+                <DeleteMatchButton
+                  matchId={m.id}
+                  label={`ערב ${when.day}, ${when.date}`}
+                  registered={m.registered}
+                  gamesPlayed={m.games_played}
+                />
               </li>
             );
           })}

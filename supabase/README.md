@@ -71,12 +71,17 @@ Views: `player_stats`, `player_game_results`, `match_team_standings`, `match_sum
 - **Deleting teams deletes their games.** `games.team_a_id/team_b_id` cascade, so
   re-splitting teams mid-evening destroys the results recorded so far. The app warns
   before doing it.
-- **A registration slot belongs to whoever took it.** Nobody can be taken off the list by
-  someone else - not even an admin. `guard_registration_slot` rejects a status change made
-  by anyone but the registrant, and freezes `player_id`, `match_id`, `is_guest` and
-  `created_at`, so a slot cannot be moved onto another name. RLS allows a delete only of
-  your own row, or of a guest row by an admin. What an admin can still edit on someone
-  else's row is `attended`.
+- **A registration slot belongs to whoever took it, and an admin can take it away.**
+  `guard_registration_slot` rejects a *status* change made by anyone but the registrant, and
+  freezes `player_id`, `match_id`, `is_guest` and `created_at`, so a slot can never be moved
+  onto another name or back-dated. What an admin can do to someone else's row is edit
+  `attended` and delete it outright - the row goes and everyone behind moves up a place.
+  Removal is all-or-nothing on purpose: there is no way to half-edit a slot into somebody
+  else's hands.
+- **Deleting a match night deletes the night.** `registrations`, `teams`, `team_members`,
+  `games`, `goals`, `ratings` and `mvp_votes` all cascade off `matches.id`, and only an
+  admin may delete one (`admin manages matches` covers it). The app spells out what is
+  going before it goes.
 - **The place in the queue is a number, handed out one at a time.**
   `registrations.queue_pos` is the order the app draws the list in - the first
   `max_players` are the squad, the rest are the waitlist. It is assigned by

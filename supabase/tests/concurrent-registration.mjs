@@ -255,6 +255,56 @@ async function run(match, players) {
     `positions: ${q2.map((r) => r.queue_pos).join(", ")}`
   );
 
+  // ---------- what an admin may do to a row that is not theirs ----------
+  const boss = players.find((p) => p.id !== q2[0].player_id);
+  await admin.from("players").update({ is_admin: true }).eq("id", boss.id);
+
+  const victim = q2.find((r) => r.player_id !== boss.id);
+  const behind = q2.filter((r) => r.queue_pos > victim.queue_pos);
+
+  // a member cannot: the row belongs to whoever took it
+  const bystander = players.find((p) => p.id !== boss.id && p.id !== victim.player_id);
+  await bystander.client.from("registrations").delete().eq("id", victim.id);
+  check(
+    (await listQueue(second.id)).some((r) => r.id === victim.id),
+    "a member cannot remove somebody else from the list"
+  );
+
+  // an admin can, and the place goes with the row
+  const { error: removeErr } = await boss.client
+    .from("registrations")
+    .delete()
+    .eq("id", victim.id);
+  check(!removeErr, "an admin removes a registered player", removeErr?.message);
+
+  const afterRemoval = await listQueue(second.id);
+  check(
+    afterRemoval.length === PLAYERS - 1 && !afterRemoval.some((r) => r.id === victim.id),
+    "the row is gone, and only that one"
+  );
+  check(
+    behind.every((b) => afterRemoval.find((r) => r.id === b.id)?.queue_pos === b.queue_pos),
+    "everyone behind keeps their number and simply moves up a place"
+  );
+  check(
+    afterRemoval.filter((r) => r.status === "in").length === PLAYERS - 1,
+    `which puts ${PLAYERS - 1 - MAX_PLAYERS} on the waitlist instead of ${PLAYERS - MAX_PLAYERS}`
+  );
+
+  // ---------- and to a whole night ----------
+  await bystander.client.from("matches").delete().eq("id", second.id);
+  const { data: stillThere } = await admin.from("matches").select("id").eq("id", second.id);
+  check(stillThere.length === 1, "a member cannot delete a match night");
+
+  const { error: nightErr } = await boss.client.from("matches").delete().eq("id", second.id);
+  check(!nightErr, "an admin deletes a match night", nightErr?.message);
+  const { data: gone } = await admin.from("matches").select("id").eq("id", second.id);
+  check(gone.length === 0, "the night is gone from the history");
+  check(
+    (await listQueue(second.id)).length === 0,
+    "and its registrations went with it"
+  );
+
   return [second.id];
 }
 

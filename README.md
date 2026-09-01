@@ -35,7 +35,7 @@ in Vercel under Settings → Environment Variables — env files are deliberatel
 
 | area | behaviour |
 | --- | --- |
-| **Registration** | opens and closes automatically on a schedule the admin sets, in / out per player, automatic waitlist past the cap, guests without accounts, admin marks who actually turned up. A place can only be given up by the player who took it |
+| **Registration** | opens and closes automatically on a schedule the admin sets, in / out per player, automatic waitlist past the cap, guests without accounts, admin marks who actually turned up. A player gives their own place up by marking themselves out; an admin can also remove a name outright, and the waitlist moves up |
 | **Teams** | random shuffle, or balanced: goalkeepers spread first, then a snake draft by rating and a local search that narrows the gap between sides. Guests join as an average outfield player |
 | **Live** | shared match clock (state lives on the server, so every phone agrees), score, goal log with scorer and minute, buzz at full time. Any member can run it, not just the admin |
 | **Ratings** | anonymous 1–10 rating by the admins, and a player-of-the-night vote open to everyone |
@@ -63,7 +63,9 @@ are all the same account.
 
 - The first account to sign up becomes admin automatically.
 - Admins open match nights, split teams, set skill ratings, approve new members and promote
-  other admins.
+  other admins. They can also remove a registered player from a night, and delete a whole
+  night from the history - which takes its registrations, teams, games and goals with it.
 - Any approved member can run the pitch-side clock and log goals.
-- Members can only register themselves, and only they can take themselves off the list. Skill rating, tier, admin and approval flags are
-  clamped by a database trigger, so they cannot be self-edited.
+- Members can only register themselves, and the only status they can change is their own.
+  Skill rating, tier, admin and approval flags are clamped by a database trigger, so they
+  cannot be self-edited.

@@ -97,9 +97,23 @@ export default function RegistrationTab({
     setBusy(false);
   }
 
-  /** Guests have no account to press "out" with, so an admin takes their name back. */
-  async function removeGuest(r: RegistrationRow) {
-    if (!confirm(`להוציא את ${r.guest_name || "האורח"} מהרשימה?`)) return;
+  /**
+   * The one thing an admin can do to a slot that is not theirs. It frees the
+   * place for good - whoever is behind moves up - so it says whose place is
+   * going before it goes.
+   */
+  async function removeRegistration(r: RegistrationRow) {
+    const name = r.players ? displayName(r.players) : r.guest_name || "האורח";
+    const place = going.findIndex((x) => x.id === r.id);
+    const inSquad = r.status === "in" && place > -1 && place < match.max_players;
+    if (
+      !confirm(
+        `להסיר את ${name} מהרשימה?` +
+          (inSquad ? " המקום שלו יתפנה והראשון בהמתנה ייכנס במקומו." : "") +
+          (r.is_guest ? "" : " הוא יוכל להירשם שוב, בסוף התור, כל עוד ההרשמה פתוחה.")
+      )
+    )
+      return;
     const { error } = await supabase.from("registrations").delete().eq("id", r.id);
     if (error) setErr(error.message);
     reload();
@@ -167,7 +181,7 @@ export default function RegistrationTab({
         isAdmin={me.is_admin}
         showAttendance={match.status === "finished" || match.status === "live"}
         onToggleAttended={toggleAttended}
-        onRemoveGuest={removeGuest}
+        onRemove={removeRegistration}
       />
 
       {waitlist.length > 0 && (
@@ -178,7 +192,7 @@ export default function RegistrationTab({
           accent="text-amber-400"
           meId={me.id}
           isAdmin={me.is_admin}
-          onRemoveGuest={removeGuest}
+          onRemove={removeRegistration}
         />
       )}
 
@@ -190,7 +204,7 @@ export default function RegistrationTab({
           accent="text-slate-500"
           meId={me.id}
           isAdmin={me.is_admin}
-          onRemoveGuest={removeGuest}
+          onRemove={removeRegistration}
           muted
         />
       )}
@@ -355,7 +369,7 @@ function PlayerGroup({
   muted,
   showAttendance,
   onToggleAttended,
-  onRemoveGuest,
+  onRemove,
 }: {
   title: string;
   count: number;
@@ -367,7 +381,7 @@ function PlayerGroup({
   muted?: boolean;
   showAttendance?: boolean;
   onToggleAttended?: (id: string, current: boolean | null) => void;
-  onRemoveGuest?: (r: RegistrationRow) => void;
+  onRemove?: (r: RegistrationRow) => void;
 }) {
   if (rows.length === 0) return null;
 
@@ -416,13 +430,13 @@ function PlayerGroup({
                 </button>
               )}
 
-              {/* a member's place is theirs alone: only they can give it up, by
-                  marking themselves out. A guest has no account, so an admin does it. */}
-              {isAdmin && r.is_guest && onRemoveGuest && (
+              {/* an admin can take any name off the list; a member takes their
+                  own place back with the "בחוץ" button instead */}
+              {isAdmin && onRemove && (
                 <button
-                  onClick={() => onRemoveGuest(r)}
+                  onClick={() => onRemove(r)}
                   className="px-1 text-lg leading-none text-slate-600 hover:text-red-400"
-                  aria-label="הסרת אורח"
+                  aria-label={`הסרת ${name} מהרשימה`}
                 >
                   ×
                 </button>
