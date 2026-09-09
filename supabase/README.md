@@ -98,6 +98,11 @@ Views: `player_stats`, `player_game_results`, `match_team_standings`, `match_sum
   overwrites it on insert and freezes it on update.
 - **Leaving gives the place up for good.** Marking yourself out and coming back takes a
   fresh `queue_pos` at the end of the queue, so the player who moved up keeps the place.
+- **`status` is the night, not the list.** `matches.status = 'open'` means the night is on -
+  not cancelled, not finished. Whether it is taking names *right now* is a separate
+  question, answered by the two window timestamps, and `StatusChip` asks it: an open night
+  reads "טרם נפתחה", "הרשמה פתוחה" or "הרשמה סגורה" depending on where the clock is.
+  `match_summary` carries both moments so the history list can ask it too.
 - **Registration runs on the clock.** `matches.registration_opens_at / registration_closes_at`
   are absolute moments, computed in the browser from `league_settings` when the night is
   opened and editable per night. Joining outside that window is refused by the trigger for

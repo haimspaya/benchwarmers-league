@@ -60,7 +60,7 @@ export default function MatchHub({ matchId, showBack }: { matchId: string; showB
               )}
             </div>
             <div className="flex flex-col items-end gap-2">
-              <StatusChip status={match.status} />
+              <StatusChip match={match} />
               <span className="text-2xl font-black tabular-nums text-pitch-400">
                 {goingCount}
                 <span className="text-sm text-slate-600">/{match.max_players}</span>

@@ -11,6 +11,8 @@ type Row = {
   match_date: string;
   location: string | null;
   status: string;
+  registration_opens_at: string | null;
+  registration_closes_at: string | null;
   registered: number;
   attended: number;
   games_played: number;
@@ -61,7 +63,7 @@ export default async function MatchesPage() {
                       )}
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
-                      <StatusChip status={m.status} />
+                      <StatusChip match={m} />
                       <span className="text-xs text-slate-500">
                         {m.attended || m.registered} שחקנים
                         {m.games_played > 0 ? ` · ${m.games_played} משחקים` : ""}

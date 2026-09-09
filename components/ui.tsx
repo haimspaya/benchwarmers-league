@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn, registrationPhase } from "@/lib/utils";
 
 export function PageHeader({
   title,
@@ -67,8 +67,34 @@ export function Spinner({ label }: { label?: string }) {
   );
 }
 
-export function StatusChip({ status }: { status: string }) {
+/**
+ * `matches.status = 'open'` means the night is on - not cancelled, not
+ * finished. Whether it is taking names *right now* is a different question,
+ * answered by the two window timestamps, and this badge used to read the first
+ * as if it were the second: a night whose list opens on Thursday wore a green
+ * "הרשמה פתוחה" while the tab under it said, correctly, that it opens on
+ * Thursday.
+ */
+export function StatusChip({
+  match,
+}: {
+  match: {
+    status: string;
+    registration_opens_at?: string | null;
+    registration_closes_at?: string | null;
+  };
+}) {
+  const phase = registrationPhase({
+    status: match.status,
+    registration_opens_at: match.registration_opens_at ?? null,
+    registration_closes_at: match.registration_closes_at ?? null,
+  });
+
+  // an open night is described by its window; anything else by its status
+  const key = match.status !== "open" ? match.status : phase === "open" ? "open" : phase;
+
   const map: Record<string, string> = {
+    before: "bg-white/10 text-slate-400",
     open: "bg-pitch-500/15 text-pitch-400",
     closed: "bg-amber-500/15 text-amber-400",
     teams: "bg-blue-500/15 text-blue-400",
@@ -77,6 +103,7 @@ export function StatusChip({ status }: { status: string }) {
     cancelled: "bg-white/5 text-slate-600",
   };
   const labels: Record<string, string> = {
+    before: "טרם נפתחה",
     open: "הרשמה פתוחה",
     closed: "הרשמה סגורה",
     teams: "קבוצות חולקו",
@@ -85,9 +112,9 @@ export function StatusChip({ status }: { status: string }) {
     cancelled: "בוטל",
   };
   return (
-    <span className={cn("chip", map[status] ?? "bg-white/10 text-slate-400")}>
-      {status === "live" && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />}
-      {labels[status] ?? status}
+    <span className={cn("chip whitespace-nowrap", map[key] ?? "bg-white/10 text-slate-400")}>
+      {key === "live" && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />}
+      {labels[key] ?? key}
     </span>
   );
 }
