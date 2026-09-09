@@ -68,6 +68,11 @@ Views: `player_stats`, `player_game_results`, `match_team_standings`, `match_sum
   The effective length of a game is `duration_seconds + (overtime_started ? overtime_seconds : 0)`.
 - **Scores are derived.** `games.score_a/score_b` are maintained by a trigger that counts
   rows in `goals`; never write them by hand.
+- **Two teams never wear the same shirt.** `unique (match_id, color)` on `teams`. The
+  colour is also the team's name, and the app changes the two together, so the constraint
+  keeps the names apart as well. The tab only offers free colours, but that check reads a
+  list the browser fetched a moment ago; the index is what actually decides. Different
+  match nights are free to reuse the same shirts.
 - **Deleting teams deletes their games.** `games.team_a_id/team_b_id` cascade, so
   re-splitting teams mid-evening destroys the results recorded so far. The app warns
   before doing it.

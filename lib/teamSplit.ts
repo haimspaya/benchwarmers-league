@@ -17,7 +17,8 @@ export type SplitInput = {
 
 export const GUEST_RATING = 5.5;
 
-const TEAM_PRESETS = [
+/** The shirts the group actually owns. A team is named for its colour. */
+export const TEAM_PRESETS = [
   { name: "לבנים", color: "#e5e7eb" },
   { name: "שחורים", color: "#1f2937" },
   { name: "אדומים", color: "#ef4444" },

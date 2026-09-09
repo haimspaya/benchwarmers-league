@@ -12,11 +12,21 @@ export default function Avatar({
   name,
   url,
   size = 40,
+  ring,
 }: {
   name: string;
   url?: string | null;
   size?: number;
+  /** a team colour to wear, drawn as a ring around the face */
+  ring?: string | null;
 }) {
+  // the palette runs to both ends - a white shirt and a black one - so the
+  // ring carries a faint outer edge of its own, or half of it would vanish
+  // into the card behind it
+  const ringStyle = ring
+    ? { boxShadow: `0 0 0 2px ${ring}, 0 0 0 3px rgba(255,255,255,.28)` }
+    : undefined;
+
   if (url) {
     // eslint-disable-next-line @next/next/no-img-element
     return (
@@ -26,7 +36,7 @@ export default function Avatar({
         width={size}
         height={size}
         className="shrink-0 rounded-full object-cover"
-        style={{ width: size, height: size }}
+        style={{ width: size, height: size, ...ringStyle }}
       />
     );
   }
@@ -38,6 +48,7 @@ export default function Avatar({
         height: size,
         background: hueFor(name),
         fontSize: size * 0.38,
+        ...ringStyle,
       }}
     >
       {initials(name)}

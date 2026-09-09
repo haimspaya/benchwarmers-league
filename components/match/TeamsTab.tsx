@@ -4,7 +4,7 @@ import { useState } from "react";
 import Avatar from "@/components/Avatar";
 import { EmptyState } from "@/components/ui";
 import { useMe } from "@/components/SessionProvider";
-import { splitTeams, teamPreset, type SplitMode } from "@/lib/teamSplit";
+import { splitTeams, teamPreset, TEAM_PRESETS, type SplitMode } from "@/lib/teamSplit";
 import { cn, POSITION_LABEL } from "@/lib/utils";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { participantsOf, slotInfo, type HubData } from "./types";
@@ -23,6 +23,7 @@ export default function TeamsTab({
   const [mode, setMode] = useState<SplitMode>("random");
   const [numTeams, setNumTeams] = useState(2);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const pool = participantsOf(registrations);
   const guestCount = pool.filter((p) => p.isGuest).length;
@@ -68,6 +69,30 @@ export default function TeamsTab({
       await supabase.from("matches").update({ status: "teams" }).eq("id", match.id);
     }
 
+    await reload();
+    setBusy(false);
+  }
+
+  /**
+   * A team is named for its shirt, so the colour and the name move together:
+   * picking red makes it the red team. Only colours nobody else is wearing are
+   * offered, so two teams can never take the pitch in the same shirt.
+   */
+  async function wearColour(teamId: string, preset: (typeof TEAM_PRESETS)[number]) {
+    setBusy(true);
+    setErr(null);
+    const { error } = await supabase
+      .from("teams")
+      .update({ name: preset.name, color: preset.color })
+      .eq("id", teamId);
+    // the swatches are drawn from a list the browser fetched a moment ago, so
+    // the database has the last word on who wears what
+    if (error)
+      setErr(
+        error.code === "23505"
+          ? `${preset.name} כבר נלקח על ידי קבוצה אחרת`
+          : error.message
+      );
     await reload();
     setBusy(false);
   }
@@ -209,12 +234,48 @@ export default function TeamsTab({
                       {members.length} שחקנים · ממוצע {average.toFixed(1)}
                     </span>
                   </header>
+
+                  {me.is_admin && match.status !== "finished" && (
+                    <div className="flex items-center gap-1.5 border-b border-white/5 px-4 py-2">
+                      <span className="ml-1 text-[11px] text-slate-500">חולצה</span>
+                      {TEAM_PRESETS.map((preset) => {
+                        const worn = teams.some(
+                          (t) => t.id !== team.id && t.color === preset.color
+                        );
+                        const current = team.color === preset.color;
+                        return (
+                          <button
+                            key={preset.color}
+                            disabled={busy || worn || current}
+                            onClick={() => wearColour(team.id, preset)}
+                            aria-label={preset.name}
+                            aria-pressed={current}
+                            title={worn ? `${preset.name} - כבר תפוס` : preset.name}
+                            className={cn(
+                              "h-6 w-6 rounded-full transition",
+                              current
+                                ? "scale-110 ring-2 ring-white"
+                                : "ring-1 ring-white/25 hover:scale-110",
+                              worn && "cursor-not-allowed opacity-20 hover:scale-100"
+                            )}
+                            style={{ background: preset.color }}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {err && (
+                    <p className="border-b border-white/5 px-4 py-2 text-center text-xs text-red-400">
+                      {err}
+                    </p>
+                  )}
                   <ul className="divide-y divide-white/5">
                     {members.map((slot) => {
                       const info = slotInfo(slot);
                       return (
                         <li key={slot.id} className="flex items-center gap-3 px-4 py-2.5">
-                          <Avatar name={info.name} url={info.avatar} size={32} />
+                          <Avatar name={info.name} url={info.avatar} size={32} ring={team.color} />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold">
                               {info.name}

@@ -31,6 +31,19 @@ export function formatClock(totalSeconds: number) {
   return `${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/**
+ * Black or white, whichever stays readable on a team colour. The palette runs
+ * from #e5e7eb to #1f2937, so neither choice is safe on its own.
+ */
+export function contrastText(hex: string) {
+  const c = hex.replace("#", "");
+  const channel = (i: number) => parseInt(c.slice(i, i + 2), 16) / 255;
+  const linear = (v: number) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const luminance =
+    0.2126 * linear(channel(0)) + 0.7152 * linear(channel(2)) + 0.0722 * linear(channel(4));
+  return luminance > 0.4 ? "#0a0f0a" : "#ffffff";
+}
+
 export function displayName(p: { full_name: string; nickname?: string | null }) {
   return p.nickname?.trim() || p.full_name;
 }

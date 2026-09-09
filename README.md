@@ -37,6 +37,7 @@ in Vercel under Settings → Environment Variables — env files are deliberatel
 | --- | --- |
 | **Registration** | opens and closes automatically on a schedule the admin sets, in / out per player, automatic waitlist past the cap, guests without accounts, admin marks who actually turned up. A player gives their own place up by marking themselves out; an admin can also remove a name outright, and the waitlist moves up |
 | **Teams** | random shuffle, or balanced: goalkeepers spread first, then a snake draft by rating and a local search that narrows the gap between sides. Guests join as an average outfield player |
+| **Shirts** | an admin picks each team's colour from the shirts the group owns, and a colour another team is already wearing is not on offer - nor accepted by the database. The colour is the team's name, and it follows the team around: a ring on its players, a swatch on the scoreboard, and the bar under the match clock running from one shirt to the other |
 | **Live** | shared match clock (state lives on the server, so every phone agrees), score, goal log with scorer and minute, buzz at full time. Any member can run it, not just the admin |
 | **Ratings** | anonymous 1–10 rating by the admins, and a player-of-the-night vote open to everyone |
 | **Stats** | top scorer, win %, attendance, rating, MVP; per-player history and form |

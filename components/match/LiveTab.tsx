@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { EmptyState } from "@/components/ui";
 import { useMe } from "@/components/SessionProvider";
-import { cn, displayName, formatClock } from "@/lib/utils";
+import { cn, contrastText, displayName, formatClock } from "@/lib/utils";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { slotInfo, type Game, type HubData, type SquadSlot, type TeamRow } from "./types";
 
@@ -436,13 +436,25 @@ function GameCard({
         <TeamSide team={teamB} score={game.score_b} align="end" />
       </div>
 
-      <div className="mx-4 h-1 overflow-hidden rounded-full bg-white/10">
+      {/* the bar under the clock runs from one shirt to the other while the
+          game is on; past full time and in extra time the state wins, because
+          that is what the bar is there to shout */}
+      <div className="mx-4 h-1.5 overflow-hidden rounded-full bg-white/10">
         <div
           className={cn(
             "h-full transition-all",
-            remaining <= 0 ? "bg-red-500" : inOvertime ? "bg-amber-400" : "bg-pitch-500"
+            remaining <= 0 ? "bg-red-500" : inOvertime ? "bg-amber-400" : ""
           )}
-          style={{ width: `${progress}%` }}
+          style={{
+            width: `${progress}%`,
+            ...(remaining > 0 && !inOvertime
+              ? {
+                  background: `linear-gradient(to left, ${teamA?.color ?? "#22c55e"}, ${
+                    teamB?.color ?? "#22c55e"
+                  })`,
+                }
+              : {}),
+          }}
         />
       </div>
 
@@ -492,10 +504,14 @@ function GameCard({
                     className={cn(
                       "btn py-2 text-sm",
                       picker === t.id
-                        ? "text-ink-950"
+                        ? "ring-1 ring-white/30"
                         : "border border-white/15 bg-white/5 text-slate-300"
                     )}
-                    style={picker === t.id ? { background: t.color } : undefined}
+                    style={
+                      picker === t.id
+                        ? { background: t.color, color: contrastText(t.color) }
+                        : undefined
+                    }
                   >
                     {t.name}
                   </button>
@@ -575,8 +591,19 @@ function TeamSide({
 }) {
   return (
     <div className={cn("min-w-0", align === "end" ? "text-left" : "text-right")}>
-      <div className="truncate text-sm font-bold" style={{ color: team?.color }}>
-        {team?.name ?? "-"}
+      {/* the shirt is worn as a swatch rather than by colouring the name: the
+          palette holds a near-black that would disappear into this card */}
+      <div
+        className={cn(
+          "flex items-center gap-1.5",
+          align === "end" ? "flex-row" : "flex-row-reverse"
+        )}
+      >
+        <span
+          className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-white/30"
+          style={{ background: team?.color ?? "transparent" }}
+        />
+        <span className="truncate text-sm font-bold">{team?.name ?? "-"}</span>
       </div>
       <div className="text-4xl font-black tabular-nums">{score}</div>
     </div>
