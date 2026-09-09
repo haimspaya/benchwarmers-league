@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "test:registration": "node supabase/tests/concurrent-registration.mjs",
-    "test:whatsapp": "node supabase/tests/whatsapp-message.mjs"
+    "test:whatsapp": "node supabase/tests/whatsapp-message.mjs",
+    "test:clock": "node supabase/tests/league-clock.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

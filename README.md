@@ -61,6 +61,19 @@ off - the number and a password are the whole of it. The number a player typed a
 Numbers are normalised before use, so `+972 50-123 4567`, `050-1234567` and `50 1234567`
 are all the same account.
 
+## One clock
+
+The league plays in one city, so every date and time in the UI is formatted in
+`Asia/Jerusalem`, pinned in `lib/utils.ts` - never in the viewer's zone and never in the
+renderer's. Half these strings are built in client components (a browser in Israel) and
+half in server components on Vercel (UTC), and without the pin the same kick-off reads
+21:00 on the match screen and 18:00 in the history. `npm run test:clock` asks the
+formatters from five zones and insists they all answer with the clock on the pitch.
+
+The one place still on the browser's clock is *entering* a time: the admin's
+`datetime-local` inputs mean what they say on the machine typing them, which is right for
+an admin in Israel and wrong for one abroad.
+
 ## Roles
 
 - The first account to sign up becomes admin automatically.

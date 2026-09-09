@@ -4,16 +4,46 @@ export function cn(...parts: (string | false | null | undefined)[]) {
 
 export const HE_DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 
+/**
+ * Every date in the app is read on the clock of the city the league plays in -
+ * not the viewer's clock, and above all not the renderer's.
+ *
+ * A timestamp carries no timezone of its own, so toLocale* answers in whatever
+ * zone the code happens to be running in. Half of these strings are built in a
+ * client component, in a browser in Israel, and half in a server component on
+ * Vercel, which runs in UTC. That is how one 21:00 kick-off came out as 21:00
+ * on the match screen and 18:00 in the history list.
+ */
+const LEAGUE_TZ = "Asia/Jerusalem";
+
+/** "יום שלישי", on the pitch's clock. */
+function leagueDay(d: Date) {
+  return new Intl.DateTimeFormat("he-IL", { weekday: "long", timeZone: LEAGUE_TZ }).format(d);
+}
+
 export function formatMatchDate(iso: string) {
   const d = new Date(iso);
-  const day = HE_DAYS[d.getDay()];
-  const date = d.toLocaleDateString("he-IL", { day: "numeric", month: "numeric", year: "numeric" });
-  const time = d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
-  return { day: `יום ${day}`, date, time, full: `יום ${day}, ${date} בשעה ${time}` };
+  const day = leagueDay(d);
+  const date = d.toLocaleDateString("he-IL", {
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    timeZone: LEAGUE_TZ,
+  });
+  const time = d.toLocaleTimeString("he-IL", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: LEAGUE_TZ,
+  });
+  return { day, date, time, full: `${day}, ${date} בשעה ${time}` };
 }
 
 export function formatShortDate(iso: string) {
-  return new Date(iso).toLocaleDateString("he-IL", { day: "numeric", month: "numeric" });
+  return new Date(iso).toLocaleDateString("he-IL", {
+    day: "numeric",
+    month: "numeric",
+    timeZone: LEAGUE_TZ,
+  });
 }
 
 export function relativeDays(iso: string) {
@@ -170,7 +200,15 @@ export function registrationPhase(
 /** "יום חמישי, 21.8 בשעה 21:00" */
 export function formatDateTime(value: string | Date) {
   const d = typeof value === "string" ? new Date(value) : value;
-  const date = d.toLocaleDateString("he-IL", { day: "numeric", month: "numeric" });
-  const time = d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
-  return `יום ${HE_DAYS[d.getDay()]}, ${date} בשעה ${time}`;
+  const date = d.toLocaleDateString("he-IL", {
+    day: "numeric",
+    month: "numeric",
+    timeZone: LEAGUE_TZ,
+  });
+  const time = d.toLocaleTimeString("he-IL", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: LEAGUE_TZ,
+  });
+  return `${leagueDay(d)}, ${date} בשעה ${time}`;
 }
