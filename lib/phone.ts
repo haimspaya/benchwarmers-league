@@ -25,6 +25,15 @@ export function phoneToEmail(phone: string) {
   return `${phone}@${SYNTHETIC_DOMAIN}`;
 }
 
+/**
+ * "0501234567" -> "972501234567", the form wa.me wants: no plus, no zero,
+ * country code in front. null when the number is not one we can reach.
+ */
+export function toWhatsApp(raw: string | null | undefined): string | null {
+  const p = raw ? normalizePhone(raw) : null;
+  return p ? `972${p.slice(1)}` : null;
+}
+
 /** "0501234567" -> "050-1234567", for showing it back to the player. */
 export function formatPhone(raw: string | null | undefined) {
   if (!raw) return "";

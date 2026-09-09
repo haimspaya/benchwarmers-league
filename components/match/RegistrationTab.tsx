@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Avatar from "@/components/Avatar";
 import AddToCalendar from "./AddToCalendar";
+import PlaceFreedDialog, { type PlaceFreed } from "./PlaceFreedDialog";
 import { EmptyState } from "@/components/ui";
 import { useMe } from "@/components/SessionProvider";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@/lib/utils";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { HubData, RegistrationRow } from "./types";
+import type { Player } from "@/lib/types";
 
 export default function RegistrationTab({
   data,
@@ -30,6 +32,7 @@ export default function RegistrationTab({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [guestName, setGuestName] = useState("");
+  const [freed, setFreed] = useState<PlaceFreed | null>(null);
 
   // the window opens and closes on its own, so the tab has to notice the
   // moment it passes without anyone reloading the page
@@ -59,6 +62,19 @@ export default function RegistrationTab({
         ? `אתה בפנים · מקום ${myIndex + 1} מתוך ${match.max_players}`
         : `אתה ברשימת ההמתנה · מקום ${myIndex + 1 - match.max_players}`;
 
+  /**
+   * Who takes the place, if the row sitting at `index` in the queue gives one
+   * up. Worked out before the row goes, while the list on screen is still the
+   * list the answer depends on. null when the row was not holding a squad
+   * place, when nobody is waiting, or when the first in line is a guest with
+   * no number to write to.
+   */
+  function whoMovesUp(index: number): Player | null {
+    if (index < 0 || index >= match.max_players) return null;
+    const next = going[match.max_players];
+    return next?.players?.phone ? next.players : null;
+  }
+
   async function setStatus(status: "in" | "out") {
     setBusy(true);
     setErr(null);
@@ -67,6 +83,11 @@ export default function RegistrationTab({
     // that can be seconds old on a busy night: a second tap, or a reload
     // that has not landed yet, would send a second insert and come back
     // with a raw unique-violation. The database resolves it instead.
+    const promoted =
+      status === "out" && mine?.status === "in"
+        ? whoMovesUp(going.findIndex((r) => r.id === mine.id))
+        : null;
+
     const { error } = await supabase
       .from("registrations")
       .upsert(
@@ -74,6 +95,7 @@ export default function RegistrationTab({
         { onConflict: "match_id,player_id" }
       );
     if (error) setErr(registrationError(error));
+    else if (promoted) setFreed({ player: promoted, byAdmin: false });
     await reload();
     setBusy(false);
   }
@@ -114,8 +136,12 @@ export default function RegistrationTab({
       )
     )
       return;
+    const promoted =
+      r.status === "in" ? whoMovesUp(going.findIndex((x) => x.id === r.id)) : null;
+
     const { error } = await supabase.from("registrations").delete().eq("id", r.id);
     if (error) setErr(error.message);
+    else if (promoted) setFreed({ player: promoted, byAdmin: true });
     reload();
   }
 
@@ -126,6 +152,10 @@ export default function RegistrationTab({
 
   return (
     <div className="space-y-4">
+      {freed && (
+        <PlaceFreedDialog match={match} freed={freed} onClose={() => setFreed(null)} />
+      )}
+
       {!locked && (
         <div className="card p-4">
           <p className="mb-3 text-sm font-semibold text-slate-300">אתה משחק השבוע?</p>

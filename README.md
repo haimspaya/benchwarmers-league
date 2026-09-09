@@ -41,6 +41,7 @@ in Vercel under Settings → Environment Variables — env files are deliberatel
 | **Ratings** | anonymous 1–10 rating by the admins, and a player-of-the-night vote open to everyone |
 | **Stats** | top scorer, win %, attendance, rating, MVP; per-player history and form |
 | **Membership** | signup is a phone number and a password - no email, no verification step; new signups wait for admin approval; an inactivity filter surfaces players who stopped turning up |
+| **A freed place** | when a player marks themselves out of the squad, or an admin takes a name off it, the app works out who moves up off the waitlist and hands the leaver a ready-written WhatsApp message for them - the night, the time, the place, and that they are in. Nothing is sent by the app; the phone that freed the place sends it |
 | **Calendar** | a player who is on the list can drop the night into their phone's calendar, with a reminder half an hour before kick-off |
 
 ## Database
