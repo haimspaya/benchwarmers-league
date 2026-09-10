@@ -20,6 +20,17 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]["key"];
 
+/**
+ * Until the day of the match there is nothing to do here but sign up:
+ * teams, the live game and ratings all belong to match day. Once the
+ * night has moved on (teams split, kicked off, finished) the gate is
+ * already behind us, so status carries it from there.
+ */
+function matchDayReached(iso: string) {
+  const key = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+  return key(new Date()) >= key(new Date(iso));
+}
+
 function defaultTab(status: string): TabKey {
   if (status === "live") return "live";
   if (status === "teams") return "teams";
@@ -35,7 +46,12 @@ export default function MatchHub({ matchId, showBack }: { matchId: string; showB
   if (loading || !data) return <Spinner label="טוען משחק..." />;
 
   const { match } = data;
-  const active = tab ?? defaultTab(match.status);
+  // teams / live / ratings stay locked until match day - before then the
+  // only thing on this screen is the sign-up list
+  const preGame = match.status === "open" || match.status === "closed";
+  const tabsLocked = preGame && !matchDayReached(match.match_date);
+  const wanted = tab ?? defaultTab(match.status);
+  const active = tabsLocked && wanted !== "reg" ? "reg" : wanted;
   const when = formatMatchDate(match.match_date);
   const goingCount = data.registrations.filter((r) => r.status === "in").length;
   // before the window opens the list is sealed for everyone but an admin,
@@ -110,19 +126,24 @@ export default function MatchHub({ matchId, showBack }: { matchId: string; showB
       </header>
 
       <nav className="mb-4 grid grid-cols-4 gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={cn(
-              "flex flex-col items-center gap-0.5 rounded-lg py-2 text-[11px] font-semibold transition",
-              active === t.key ? "bg-pitch-500 text-ink-950" : "text-slate-400"
-            )}
-          >
-            <span className="text-base leading-none">{t.icon}</span>
-            {t.label}
-          </button>
-        ))}
+        {TABS.map((t) => {
+          const locked = tabsLocked && t.key !== "reg";
+          return (
+            <button
+              key={t.key}
+              disabled={locked}
+              onClick={() => setTab(t.key)}
+              className={cn(
+                "flex flex-col items-center gap-0.5 rounded-lg py-2 text-[11px] font-semibold transition",
+                active === t.key ? "bg-pitch-500 text-ink-950" : "text-slate-400",
+                locked && "opacity-30"
+              )}
+            >
+              <span className="text-base leading-none">{locked ? "🔒" : t.icon}</span>
+              {t.label}
+            </button>
+          );
+        })}
       </nav>
 
       {active === "reg" && <RegistrationTab data={data} supabase={supabase} reload={reload} />}
