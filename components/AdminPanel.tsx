@@ -33,7 +33,7 @@ export default function AdminPanel({
   const router = useRouter();
   const supabase = createClient();
 
-  const [when, setWhen] = useState(() => toLocalInput(nextWeekday(2, "20:30")));
+  const [when, setWhen] = useState(() => toLocalInput(nextWeekday(2, "21:00")));
   const [location, setLocation] = useState("");
   const [maxPlayers, setMaxPlayers] = useState(18);
   const [teamSize, setTeamSize] = useState(6);
@@ -191,8 +191,8 @@ export default function AdminPanel({
           />
           <div className="mt-2 flex flex-wrap gap-1.5">
             {[
-              { label: "שלישי 20:30", day: 2, time: "20:30" },
-              { label: "חמישי 20:30", day: 4, time: "20:30" },
+              { label: "שלישי 21:00", day: 2, time: "21:00" },
+              { label: "חמישי 21:00", day: 4, time: "21:00" },
               { label: "שישי 17:00", day: 5, time: "17:00" },
             ].map((preset) => (
               <button
