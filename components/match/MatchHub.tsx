@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Spinner, StatusChip } from "@/components/ui";
 import { useMe } from "@/components/SessionProvider";
-import { cn, formatMatchDate, relativeDays } from "@/lib/utils";
+import { cn, formatMatchDate, registrationPhase, relativeDays } from "@/lib/utils";
 import { useMatchData } from "./useMatchData";
 import RegistrationTab from "./RegistrationTab";
 import TeamsTab from "./TeamsTab";
@@ -38,6 +38,9 @@ export default function MatchHub({ matchId, showBack }: { matchId: string; showB
   const active = tab ?? defaultTab(match.status);
   const when = formatMatchDate(match.match_date);
   const goingCount = data.registrations.filter((r) => r.status === "in").length;
+  // before the window opens the list is sealed for everyone but an admin,
+  // so the tally would only ever read what the reader can see - hide it
+  const countSealed = registrationPhase(match) === "before" && !me.is_admin;
 
   return (
     <div>
@@ -62,7 +65,7 @@ export default function MatchHub({ matchId, showBack }: { matchId: string; showB
             <div className="flex flex-col items-end gap-2">
               <StatusChip match={match} />
               <span className="text-2xl font-black tabular-nums text-pitch-400">
-                {goingCount}
+                {countSealed ? "🔒" : goingCount}
                 <span className="text-sm text-slate-600">/{match.max_players}</span>
               </span>
             </div>

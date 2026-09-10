@@ -46,6 +46,11 @@ export default function RegistrationTab({
   const phase = registrationPhase(match, now);
   const locked = match.status === "finished" || match.status === "cancelled";
 
+  // until the window opens the list is sealed: nobody sees who has started
+  // signing up. An admin sees it all, to set the night up. The database
+  // enforces this too - a non-admin simply gets no other rows back.
+  const listSealed = phase === "before" && !me.is_admin;
+
   const going = useMemo(() => registrations.filter((r) => r.status === "in"), [registrations]);
   const out = useMemo(() => registrations.filter((r) => r.status === "out"), [registrations]);
 
@@ -201,6 +206,15 @@ export default function RegistrationTab({
       {/* only worth offering once you actually have a place to show up for */}
       {mine?.status === "in" && !locked && <AddToCalendar match={match} />}
 
+      {listSealed && (
+        <div className="card p-6 text-center">
+          <p className="text-3xl">🔒</p>
+          <p className="mt-2 text-sm font-semibold text-slate-300">הרשימה נעולה</p>
+        </div>
+      )}
+
+      {!listSealed && (
+        <>
       <PlayerGroup
         title="מגיעים"
         count={confirmed.length}
@@ -241,6 +255,8 @@ export default function RegistrationTab({
 
       {registrations.length === 0 && (
         <EmptyState icon="📋" title="עוד אף אחד לא נרשם" hint="תהיה הראשון" />
+      )}
+        </>
       )}
 
       {me.is_admin && !locked && (
