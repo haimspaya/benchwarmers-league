@@ -80,13 +80,13 @@ export default function Leaderboard({ stats }: { stats: PlayerStats[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="flex flex-wrap gap-2">
         {BOARDS.map((b) => (
           <button
             key={b.key}
             onClick={() => setBoardKey(b.key)}
             className={cn(
-              "chip shrink-0 whitespace-nowrap px-3 py-2",
+              "chip whitespace-nowrap px-3 py-2",
               boardKey === b.key
                 ? "bg-pitch-500 text-ink-950"
                 : "border border-white/15 bg-white/5 text-slate-300"
