@@ -110,6 +110,48 @@ export default function RegistrationTab({
     reload();
   }
 
+  // admin-only: the roster, so a name can be put on the list before the
+  // window opens. Loaded only for an admin - a regular member never asks
+  // for it and never sees anything that hangs off it.
+  const [allPlayers, setAllPlayers] = useState<Player[]>([]);
+  const [pickId, setPickId] = useState("");
+  useEffect(() => {
+    if (!me.is_admin) return;
+    let alive = true;
+    supabase
+      .from("players")
+      .select("*")
+      .order("full_name")
+      .then(({ data }) => {
+        if (alive) setAllPlayers((data ?? []) as Player[]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [me.is_admin, supabase]);
+
+  const addable = useMemo(() => {
+    const inList = new Set(
+      registrations.filter((r) => r.status === "in").map((r) => r.player_id)
+    );
+    return allPlayers.filter((p) => !inList.has(p.id));
+  }, [allPlayers, registrations]);
+
+  async function addMember(playerId: string) {
+    setBusy(true);
+    setErr(null);
+    const { error } = await supabase
+      .from("registrations")
+      .upsert(
+        { match_id: match.id, player_id: playerId, status: "in" },
+        { onConflict: "match_id,player_id" }
+      );
+    if (error) setErr(error.message);
+    setPickId("");
+    await reload();
+    setBusy(false);
+  }
+
   async function addGuest() {
     const name = guestName.trim();
     if (!name) return;
@@ -261,29 +303,56 @@ export default function RegistrationTab({
 
       {me.is_admin && !locked && (
         <>
-          {phase === "open" && (
-            <div className="card p-4">
-              <p className="label">הוספת אורח (בלי חשבון)</p>
-              <div className="flex gap-2">
-                <input
-                  className="field"
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  placeholder="שם האורח"
-                />
-                <button
-                  className="btn-ghost shrink-0"
-                  onClick={addGuest}
-                  disabled={busy || !guestName.trim()}
-                >
-                  הוסף
-                </button>
-              </div>
-              <p className="mt-2 text-[11px] text-slate-500">
-                האורח נכנס לסוף התור, כמו כל נרשם אחר.
+          <div className="card space-y-3 p-4">
+            <div>
+              <p className="label">הוספה לרשימה · מנהל</p>
+              <p className="text-[11px] text-slate-500">
+                {phase === "open"
+                  ? "הנרשם נכנס לסוף התור, כמו כל אחד אחר."
+                  : "הרשימה נעולה לשחקנים. כאן אפשר להוסיף אנשים מראש — הם נכנסים לסוף התור לפי סדר ההוספה."}
               </p>
             </div>
-          )}
+
+            <div className="flex gap-2">
+              <select
+                className="field"
+                value={pickId}
+                onChange={(e) => setPickId(e.target.value)}
+              >
+                <option value="">בחר שחקן…</option>
+                {addable.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {displayName(p)}
+                  </option>
+                ))}
+              </select>
+              <button
+                className="btn-ghost shrink-0"
+                onClick={() => pickId && addMember(pickId)}
+                disabled={busy || !pickId}
+              >
+                הוסף
+              </button>
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                className="field"
+                value={guestName}
+                onChange={(e) => setGuestName(e.target.value)}
+                placeholder="שם אורח (בלי חשבון)"
+              />
+              <button
+                className="btn-ghost shrink-0"
+                onClick={addGuest}
+                disabled={busy || !guestName.trim()}
+              >
+                הוסף
+              </button>
+            </div>
+
+            {err && <p className="text-center text-xs text-red-400">{err}</p>}
+          </div>
 
           <WindowEditor match={match} supabase={supabase} reload={reload} />
         </>
