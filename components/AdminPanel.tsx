@@ -47,7 +47,7 @@ export default function AdminPanel({
   // hour and shuts at a fixed hour on the day of the match itself
   const [openWeekday, setOpenWeekday] = useState(settings.reg_open_weekday);
   const [openTime, setOpenTime] = useState(hhmm(settings.reg_open_time));
-  const [closeTime, setCloseTime] = useState(hhmm(settings.reg_close_time));
+  const [closeLead, setCloseLead] = useState(settings.reg_close_lead_mins);
   const [ruleSaved, setRuleSaved] = useState(false);
 
   // the two concrete moments the rule produces for the night being opened,
@@ -61,11 +61,11 @@ export default function AdminPanel({
     const w = windowForMatch(new Date(when), {
       reg_open_weekday: openWeekday,
       reg_open_time: openTime,
-      reg_close_time: closeTime,
+      reg_close_lead_mins: closeLead,
     });
     setOpensAt(toLocalInput(w.opensAt));
     setClosesAt(toLocalInput(w.closesAt));
-  }, [when, openWeekday, openTime, closeTime, windowEdited]);
+  }, [when, openWeekday, openTime, closeLead, windowEdited]);
 
   async function saveRule() {
     const { error } = await supabase
@@ -73,7 +73,7 @@ export default function AdminPanel({
       .update({
         reg_open_weekday: openWeekday,
         reg_open_time: openTime,
-        reg_close_time: closeTime,
+        reg_close_lead_mins: closeLead,
         updated_by: me.id,
       })
       .eq("id", true);
@@ -161,16 +161,28 @@ export default function AdminPanel({
         </div>
 
         <div>
-          <label className="label">ההרשמה נסגרת ביום המשחק בשעה</label>
-          <input
+          <label className="label">ההרשמה נסגרת לפני תחילת המשחק</label>
+          <select
             className="field"
-            type="time"
-            value={closeTime}
+            value={closeLead}
             onChange={(e) => {
-              setCloseTime(e.target.value);
+              setCloseLead(Number(e.target.value));
               setWindowEdited(false);
             }}
-          />
+          >
+            {[
+              { v: 0, label: "עם שריקת הפתיחה" },
+              { v: 30, label: "חצי שעה לפני" },
+              { v: 60, label: "שעה לפני" },
+              { v: 90, label: "שעה וחצי לפני" },
+              { v: 120, label: "שעתיים לפני" },
+              { v: 180, label: "שלוש שעות לפני" },
+            ].map((o) => (
+              <option key={o.v} value={o.v}>
+                {o.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         <button className="btn-ghost w-full" onClick={saveRule}>

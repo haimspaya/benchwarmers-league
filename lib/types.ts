@@ -61,8 +61,8 @@ export type LeagueSettings = {
   /** 0 = Sunday */
   reg_open_weekday: number;
   reg_open_time: string;
-  /** on the day of the match itself */
-  reg_close_time: string;
+  /** how long before kickoff the list stops taking names */
+  reg_close_lead_mins: number;
   updated_at: string;
   updated_by: string | null;
 };

@@ -127,16 +127,18 @@ export function normalizeStats<T extends Record<string, unknown>>(rows: T[]): T[
 /* ------------------------------------------------------------------ *
  * Registration window
  *
- * The league rule is a weekday plus two clock times; a match night gets
- * the two absolute moments that rule produces. All of it is computed in
- * the browser's own timezone - the phones and the pitch are in the same
- * one, and the database only ever compares the stored timestamps to now().
+ * The league rule is: a weekday-and-hour the list opens, and a stretch of
+ * time before kickoff it shuts. A match night gets the two absolute
+ * moments that rule produces. All of it is computed in the browser's own
+ * timezone - the phones and the pitch are in the same one, and the
+ * database only ever compares the stored timestamps to now().
  * ------------------------------------------------------------------ */
 
 export type RegistrationRule = {
   reg_open_weekday: number;
   reg_open_time: string;
-  reg_close_time: string;
+  /** minutes before kickoff that the list stops taking names */
+  reg_close_lead_mins: number;
 };
 
 /** Value for an `<input type="datetime-local">`, in local time. */
@@ -173,7 +175,7 @@ export function previousWeekday(weekday: number, hhmm: string, before: Date) {
 
 /** The window a match night gets from the league rule. */
 export function windowForMatch(matchDate: Date, rule: RegistrationRule) {
-  const closesAt = atTime(matchDate, rule.reg_close_time);
+  const closesAt = new Date(matchDate.getTime() - rule.reg_close_lead_mins * 60_000);
   const opensAt = previousWeekday(rule.reg_open_weekday, rule.reg_open_time, closesAt);
   return { opensAt, closesAt };
 }

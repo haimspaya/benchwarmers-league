@@ -31,7 +31,7 @@ export default async function AdminPage() {
     id: true,
     reg_open_weekday: 4,
     reg_open_time: "21:00:00",
-    reg_close_time: "00:00:00",
+    reg_close_lead_mins: 60,
     updated_at: "",
     updated_by: null,
   }) as LeagueSettings;
