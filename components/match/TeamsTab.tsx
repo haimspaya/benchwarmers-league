@@ -25,7 +25,7 @@ export default function TeamsTab({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const pool = participantsOf(registrations);
+  const pool = participantsOf(registrations, match.max_players);
   const guestCount = pool.filter((p) => p.isGuest).length;
 
   async function generate() {

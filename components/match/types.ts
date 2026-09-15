@@ -21,10 +21,19 @@ export type HubData = {
   goals: Goal[];
 };
 
-/** Everyone who is in for this match night, members and guests alike. */
-export function participantsOf(registrations: RegistrationRow[]): SplitInput[] {
+/**
+ * Everyone who actually has a squad place for this match night, members and
+ * guests alike - the confirmed list, not the waitlist behind it. Order
+ * matters: "in" rows queue up in registration order, so the cut at
+ * `maxPlayers` has to happen before we touch the list any other way.
+ */
+export function participantsOf(
+  registrations: RegistrationRow[],
+  maxPlayers: number
+): SplitInput[] {
   return registrations
     .filter((r) => r.status === "in")
+    .slice(0, maxPlayers)
     .map((r) =>
       r.is_guest
         ? {
