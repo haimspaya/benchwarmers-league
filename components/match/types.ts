@@ -1,5 +1,6 @@
 import type { Game, Goal, Match, Player, Registration, Team } from "@/lib/types";
 import { GUEST_RATING, type SplitInput } from "@/lib/teamSplit";
+import { displayName } from "@/lib/utils";
 
 export type RegistrationRow = Registration & { players: Player | null };
 
@@ -46,7 +47,7 @@ export function participantsOf(
         : r.players && {
             key: r.players.id,
             isGuest: false,
-            name: r.players.nickname?.trim() || r.players.full_name,
+            name: displayName(r.players),
             skill_rating: Number(r.players.skill_rating),
             position: r.players.position,
           }
@@ -60,7 +61,7 @@ export function slotInfo(slot: SquadSlot) {
     return {
       key: slot.players.id,
       isGuest: false,
-      name: slot.players.nickname?.trim() || slot.players.full_name,
+      name: displayName(slot.players),
       avatar: slot.players.avatar_url,
       position: slot.players.position,
       rating: Number(slot.players.skill_rating),

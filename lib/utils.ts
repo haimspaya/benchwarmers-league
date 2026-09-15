@@ -74,8 +74,9 @@ export function contrastText(hex: string) {
   return luminance > 0.4 ? "#0a0f0a" : "#ffffff";
 }
 
+/** The name shown everywhere a player is listed. The nickname stays a profile-only detail. */
 export function displayName(p: { full_name: string; nickname?: string | null }) {
-  return p.nickname?.trim() || p.full_name;
+  return p.full_name;
 }
 
 export function initials(name: string) {

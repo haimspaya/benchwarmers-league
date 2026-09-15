@@ -74,7 +74,7 @@ export default async function PlayerPage({ params }: { params: { id: string } })
         <Avatar name={displayName(p)} url={p.avatar_url} size={64} />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-black">{displayName(p)}</h1>
-          {p.nickname && <p className="truncate text-sm text-slate-500">{p.full_name}</p>}
+          {p.nickname && <p className="truncate text-sm text-slate-500">"{p.nickname}"</p>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <span className="chip bg-white/10 text-slate-300">{POSITION_LABEL[p.position]}</span>
             <span className="chip bg-blue-500/15 text-blue-400">דרגה {p.tier}</span>

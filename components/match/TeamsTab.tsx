@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui";
 import { useMe } from "@/components/SessionProvider";
 import { splitTeams, teamPreset, TEAM_PRESETS, type SplitMode } from "@/lib/teamSplit";
 import { cn, POSITION_LABEL } from "@/lib/utils";
+import { teamsMessage } from "@/lib/whatsapp";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { participantsOf, slotInfo, type HubData } from "./types";
 
@@ -24,6 +25,7 @@ export default function TeamsTab({
   const [numTeams, setNumTeams] = useState(2);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const pool = participantsOf(registrations, match.max_players);
   const guestCount = pool.filter((p) => p.isGuest).length;
@@ -103,6 +105,20 @@ export default function TeamsTab({
     await supabase.from("team_members").update({ team_id: toTeamId }).eq("id", slotId);
     await reload();
     setBusy(false);
+  }
+
+  /** The roster as text, ready to paste into the group chat. */
+  async function copyTeamsMessage() {
+    const text = teamsMessage(
+      match,
+      teams.map((t) => ({
+        name: t.name,
+        members: (t.team_members ?? []).map((slot) => ({ name: slotInfo(slot).name })),
+      }))
+    );
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   }
 
   const teamAverages = teams.map((t) => {
@@ -214,6 +230,12 @@ export default function TeamsTab({
                 {spread.toFixed(2)}
               </span>
             </p>
+          )}
+
+          {me.is_admin && (
+            <button className="btn-ghost w-full" onClick={copyTeamsMessage}>
+              {copied ? "הועתק ✓" : "📋 העתק הודעת קבוצות לוואטסאפ"}
+            </button>
           )}
 
           <div className="space-y-3">
