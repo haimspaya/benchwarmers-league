@@ -107,13 +107,12 @@ export function heCount(n: number, one: string, many: string) {
 
 /**
  * Postgres returns `numeric` columns as strings over PostgREST, so percentages
- * and ratings arrive as "100" / "9.0". Coerce them once at the boundary.
+ * and skill ratings arrive as "100" / "9.0". Coerce them once at the boundary.
  */
 export function normalizeStats<T extends Record<string, unknown>>(rows: T[]): T[] {
   const numericKeys = [
     "attendance_pct",
     "win_pct",
-    "avg_rating",
     "skill_rating",
   ] as const;
   return rows.map((row) => {

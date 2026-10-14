@@ -98,29 +98,6 @@ export default async function PlayerPage({ params }: { params: { id: string } })
         <StatCard label="הפסדים" value={p.losses} />
       </section>
 
-      <section className="card mb-4 p-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-300">דירוג חברים</h2>
-          <span className="text-xs text-slate-500">{p.rating_count} דירוגים</span>
-        </div>
-        <div className="flex items-end gap-3">
-          <span className="text-4xl font-black tabular-nums text-amber-400">
-            {Number(p.avg_rating).toFixed(1)}
-          </span>
-          <div className="flex-1">
-            <div className="mb-1 h-2 overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full bg-amber-400"
-                style={{ width: `${(Number(p.avg_rating) / 10) * 100}%` }}
-              />
-            </div>
-            <p className="text-[11px] text-slate-500">
-              🌟 {p.mvp_count} פעמים שחקן המשחק
-            </p>
-          </div>
-        </div>
-      </section>
-
       <section className="card p-4">
         <h2 className="mb-3 text-sm font-bold text-slate-300">הפורמה האחרונה</h2>
         {recent.length === 0 ? (

@@ -1,7 +1,7 @@
 # ליגת השכונה — Benchwarmers
 
 אפליקציית ניהול למשחק הכדורגל השבועי: הרשמה, מעקב הגעה, חלוקת קבוצות,
-טיימר ותוצאות חיות במגרש, דירוג שחקנים וסטטיסטיקות היסטוריות.
+טיימר ותוצאות חיות במגרש וסטטיסטיקות היסטוריות.
 
 Hebrew, RTL, mobile-first — the guys use it on their phones at the pitch.
 
@@ -39,8 +39,7 @@ in Vercel under Settings → Environment Variables — env files are deliberatel
 | **Teams** | random shuffle, or balanced: goalkeepers spread first, then a snake draft by rating and a local search that narrows the gap between sides. Guests join as an average outfield player. A split can be deleted outright, which puts the night back to `open`. The split does not follow the list by itself, so when the list moves afterwards the tab marks who left it but is still on a team, and lists who is on it but on no team - an admin takes the first off and places the second by hand |
 | **Shirts** | an admin picks each team's colour from the shirts the group owns, and a colour another team is already wearing is not on offer - nor accepted by the database. The colour is the team's name, and it follows the team around: a ring on its players, a swatch on the scoreboard, and the bar under the match clock running from one shirt to the other |
 | **Live** | shared match clock (state lives on the server, so every phone agrees), score, goal log with scorer and minute, buzz at full time. Any member can run it, not just the admin |
-| **Ratings** | anonymous 1–10 rating by the admins, and a player-of-the-night vote open to everyone |
-| **Stats** | top scorer, win %, attendance, rating, MVP; per-player history and form |
+| **Stats** | top scorer, win %, attendance; per-player history and form |
 | **Membership** | signup is a phone number and a password - no email, no verification step; new signups wait for admin approval; an inactivity filter surfaces players who stopped turning up |
 | **A freed place** | when a player marks themselves out of the squad, or an admin takes a name off it, the app works out who moves up off the waitlist and hands the leaver a ready-written WhatsApp message for them - the night, the time, the place, and that they are in. Nothing is sent by the app; the phone that freed the place sends it |
 | **Calendar** | a player who is on the list can drop the night into their phone's calendar, with a reminder half an hour before kick-off |

@@ -35,11 +35,10 @@ export default async function ProfilePage() {
       <PageHeader title="הפרופיל שלי" subtitle={formatPhone(me?.phone) || undefined} />
 
       {p && (
-        <div className="mb-5 grid grid-cols-4 gap-2">
+        <div className="mb-5 grid grid-cols-3 gap-2">
           <StatCard label="הופעות" value={p.matches_attended} />
           <StatCard label="שערים" value={p.goals} tone="good" />
           <StatCard label="ניצחונות" value={p.wins} />
-          <StatCard label="דירוג" value={Number(p.avg_rating).toFixed(1)} tone="warn" />
         </div>
       )}
 

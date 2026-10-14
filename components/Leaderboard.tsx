@@ -46,23 +46,6 @@ const BOARDS: Board[] = [
     sub: (p) => `${p.matches_attended} מתוך ${p.total_matches_since_joining} ערבים`,
     eligible: (p) => p.total_matches_since_joining >= 1,
   },
-  {
-    key: "rating",
-    label: "דירוג ביצועים",
-    icon: "⭐",
-    value: (p) => Number(p.avg_rating),
-    format: (p) => Number(p.avg_rating).toFixed(1),
-    sub: (p) => heCount(p.rating_count, "דירוג אחד", "דירוגים"),
-    eligible: (p) => p.rating_count >= 3,
-  },
-  {
-    key: "mvp",
-    label: "שחקן המשחק",
-    icon: "🌟",
-    value: (p) => p.mvp_count,
-    format: (p) => `${p.mvp_count}`,
-    sub: (p) => heCount(p.games_played, "משחק אחד", "משחקים"),
-  },
 ];
 
 const MEDALS = ["🥇", "🥈", "🥉"];
@@ -138,7 +121,6 @@ export default function Leaderboard({ stats }: { stats: PlayerStats[] }) {
       {board.eligible && (
         <p className="text-center text-xs text-slate-600">
           {board.key === "wins" && "מוצגים שחקנים עם 3 משחקים ומעלה"}
-          {board.key === "rating" && "מוצגים שחקנים עם 3 דירוגים ומעלה"}
           {board.key === "attendance" && "מחושב מהמשחקים שהתקיימו מאז שהצטרפת"}
         </p>
       )}

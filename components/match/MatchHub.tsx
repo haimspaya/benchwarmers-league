@@ -9,20 +9,18 @@ import { useMatchData } from "./useMatchData";
 import RegistrationTab from "./RegistrationTab";
 import TeamsTab from "./TeamsTab";
 import LiveTab from "./LiveTab";
-import RatingsTab from "./RatingsTab";
 
 const TABS = [
   { key: "reg", label: "הרשמה", icon: "📋" },
   { key: "teams", label: "קבוצות", icon: "👕" },
   { key: "live", label: "משחק", icon: "⏱️" },
-  { key: "rate", label: "דירוג", icon: "⭐" },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
 
 /**
  * Until the day of the match there is nothing to do here but sign up:
- * teams, the live game and ratings all belong to match day. Once the
+ * teams and the live game both belong to match day. Once the
  * night has moved on (teams split, kicked off, finished) the gate is
  * already behind us, so status carries it from there.
  */
@@ -34,7 +32,7 @@ function matchDayReached(iso: string) {
 function defaultTab(status: string): TabKey {
   if (status === "live") return "live";
   if (status === "teams") return "teams";
-  if (status === "finished") return "rate";
+  if (status === "finished") return "live";
   return "reg";
 }
 
@@ -46,7 +44,7 @@ export default function MatchHub({ matchId, showBack }: { matchId: string; showB
   if (loading || !data) return <Spinner label="טוען משחק..." />;
 
   const { match } = data;
-  // teams / live / ratings stay locked until match day - before then the
+  // teams / live stay locked until match day - before then the
   // only thing on this screen is the sign-up list
   const preGame = match.status === "open" || match.status === "closed";
   const tabsLocked = preGame && !matchDayReached(match.match_date);
@@ -125,7 +123,7 @@ export default function MatchHub({ matchId, showBack }: { matchId: string; showB
         </div>
       </header>
 
-      <nav className="mb-4 grid grid-cols-4 gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
+      <nav className="mb-4 grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
         {TABS.map((t) => {
           const locked = tabsLocked && t.key !== "reg";
           return (
@@ -149,7 +147,6 @@ export default function MatchHub({ matchId, showBack }: { matchId: string; showB
       {active === "reg" && <RegistrationTab data={data} supabase={supabase} reload={reload} />}
       {active === "teams" && <TeamsTab data={data} supabase={supabase} reload={reload} />}
       {active === "live" && <LiveTab data={data} supabase={supabase} reload={reload} />}
-      {active === "rate" && <RatingsTab data={data} supabase={supabase} />}
     </div>
   );
 }

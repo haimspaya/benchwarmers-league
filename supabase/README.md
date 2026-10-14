@@ -37,7 +37,6 @@ npm run test:registration
 | `teams` / `team_members` | the split for one night; a squad slot holds a player **or** a guest |
 | `games` | individual matches inside the night, with clock state and score |
 | `goals` | scorer and assist, for members or guests |
-| `ratings` / `mvp_votes` | post-match rating (admins) and player-of-the-night vote (everyone) |
 | `league_settings` | one row: the recurring rule for when registration opens and closes |
 
 Views: `player_stats`, `player_game_results`, `match_team_standings`, `match_summary`.
@@ -84,7 +83,7 @@ Views: `player_stats`, `player_game_results`, `match_team_standings`, `match_sum
   Removal is all-or-nothing on purpose: there is no way to half-edit a slot into somebody
   else's hands.
 - **Deleting a match night deletes the night.** `registrations`, `teams`, `team_members`,
-  `games`, `goals`, `ratings` and `mvp_votes` all cascade off `matches.id`, and only an
+  `games` and `goals` all cascade off `matches.id`, and only an
   admin may delete one (`admin manages matches` covers it). The app spells out what is
   going before it goes.
 - **The place in the queue is a number, handed out one at a time.**
@@ -108,7 +107,5 @@ Views: `player_stats`, `player_game_results`, `match_team_standings`, `match_sum
   opened and editable per night. Joining outside that window is refused by the trigger for
   everyone, admins included; marking yourself *out* is always allowed, so a place can be
   freed at any hour.
-- **Rating is an admin job.** Only an admin can write to `ratings`; `mvp_votes` stays open
-  to every approved member.
 - **Guests have no profile.** They exist only as a registration row, so they can be put on
-  a team and can score, but they collect no stats and cannot be rated.
+  a team and can score, but they collect no stats.

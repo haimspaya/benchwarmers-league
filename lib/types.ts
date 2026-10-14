@@ -127,8 +127,5 @@ export type PlayerStats = {
   win_pct: number;
   goals: number;
   assists: number;
-  avg_rating: number;
-  rating_count: number;
-  mvp_count: number;
   last_attended: string | null;
 };
