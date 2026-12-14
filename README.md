@@ -1,4 +1,21 @@
-# ליגת השכונה — Benchwarmers
+# Benchwarmers ⚽ – a league app for a weekly pickup football game
+
+**Live:** https://benchwarmers-league.vercel.app (sign-in is by phone number and needs admin approval)
+
+A mobile-first Hebrew (RTL) web app that runs my neighbourhood's weekly football night end to end: registration with a waitlist, balanced team splits, a live pitch-side clock and score, and season stats.
+
+### Highlights
+
+- **Fair, race-free registration.** Twenty phones can press "I'm in" in the same second and every phone still sees the same order, with nobody sharing a place. A Postgres-side queue fixes the order, and `npm run test:registration` proves it with twenty real signed-in users firing at once.
+- **Balanced team split.** Goalkeepers are spread first, then a snake draft by rating, then a local search that narrows the rating gap between teams (`lib/teamSplit.ts`).
+- **Security in the database, not the UI.** Row Level Security on every table, and a trigger that clamps rating, admin and approval fields so members can't edit them for themselves.
+- **One shared match clock.** The clock state lives on the server and streams over Supabase Realtime, so every phone at the pitch shows the same time. All times are pinned to Asia/Jerusalem and tested from five time zones (`npm run test:clock`).
+
+**Stack:** Next.js 14 (App Router), TypeScript, Tailwind, Supabase (Postgres, Auth, RLS, Realtime), Vercel.
+
+---
+
+## ליגת השכונה — Benchwarmers
 
 אפליקציית ניהול למשחק הכדורגל השבועי: הרשמה, מעקב הגעה, חלוקת קבוצות,
 טיימר ותוצאות חיות במגרש וסטטיסטיקות היסטוריות.
