@@ -11,6 +11,14 @@ A mobile-first Hebrew (RTL) web app that runs my neighbourhood's weekly football
 - **Security in the database, not the UI.** Row Level Security on every table, and a trigger that clamps rating, admin and approval fields so members can't edit them for themselves.
 - **One shared match clock.** The clock state lives on the server and streams over Supabase Realtime, so every phone at the pitch shows the same time. All times are pinned to Asia/Jerusalem and tested from five time zones (`npm run test:clock`).
 
+### Screenshots
+
+| Registration | Teams | Live match |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/registration.png" width="250" alt="Registration screen"> | <img src="docs/screenshots/teams.png" width="250" alt="Teams screen"> | <img src="docs/screenshots/live-match.png" width="250" alt="Live match screen"> |
+
+_Demo data: every player shown is made up._
+
 **Stack:** Next.js 14 (App Router), TypeScript, Tailwind, Supabase (Postgres, Auth, RLS, Realtime), Vercel.
 
 ---
