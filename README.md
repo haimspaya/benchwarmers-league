@@ -1,6 +1,6 @@
 # Benchwarmers ⚽ – a league app for a weekly pickup football game
 
-**Live:** https://benchwarmers-league.vercel.app (sign-in is by phone number and needs admin approval)
+**Status:** the hosted app isn't running right now. The [screenshots](#screenshots) below show it in use, and it runs locally (see [Running locally](#running-locally)).
 
 A mobile-first Hebrew (RTL) web app that runs my neighbourhood's weekly football night end to end: registration with a waitlist, balanced team splits, a live pitch-side clock and score, and season stats.
 
